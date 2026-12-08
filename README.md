@@ -53,7 +53,7 @@ The launch handler must use a supported Geode/LiveContainer API. GVS does not ca
 swift package resolve
 swift build
 swift test
-xcodebuild -scheme GVSCore -configuration Release -destination 'generic/platform=iOS' BUILD_LIBRARY_FOR_DISTRIBUTION=YES CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project GVSCore.xcodeproj -scheme GVSCore -configuration Release -destination 'generic/platform=iOS' BUILD_LIBRARY_FOR_DISTRIBUTION=YES CODE_SIGNING_ALLOWED=NO build
 ```
 
 GitHub Actions runs Swift tests and builds/verifies an iOS ARM64 `GVSCore.framework` artifact.
