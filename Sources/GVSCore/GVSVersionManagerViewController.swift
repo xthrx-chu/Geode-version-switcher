@@ -3,26 +3,33 @@ import UniformTypeIdentifiers
 
 @MainActor
 public final class GVSVersionManagerViewController: UIViewController, UIDocumentPickerDelegate, UITableViewDataSource, UITableViewDelegate {
+    public typealias LaunchHandler = @Sendable (GVSInstallation) async throws -> Void
+
     private let manager: GVSVersionManager
+    private let launchHandler: LaunchHandler?
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let statusLabel = UILabel()
     private var installations: [GVSInstallation] = []
     private var activeID: UUID?
 
-    public init(manager: GVSVersionManager) {
+    public init(manager: GVSVersionManager, launchHandler: LaunchHandler? = nil) {
         self.manager = manager
+        self.launchHandler = launchHandler
         super.init(nibName: nil, bundle: nil)
         title = "GD Versions"
     }
 
     required init?(coder: NSCoder) {
-        fatalError("Use init(manager:) to inject the version manager.")
+        fatalError("Use init(manager:launchHandler:) to inject the version manager and optional launch backend.")
     }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Import IPA", style: .done, target: self, action: #selector(importIPA))
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "Import IPA", style: .done, target: self, action: #selector(importIPA)),
+            UIBarButtonItem(title: "Launch", style: .prominent, target: self, action: #selector(launchSelected))
+        ]
         statusLabel.numberOfLines = 0
         statusLabel.font = .preferredFont(forTextStyle: .footnote)
         statusLabel.textColor = .secondaryLabel
@@ -51,7 +58,10 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
             activeID = snapshot.activeInstallationID
             statusLabel.text = installations.isEmpty
                 ? "Import a legally obtained Geometry Dash IPA to add a version."
-                : "Select a version to make it active. Launching requires a configured platform adapter."
+                : (launchHandler == nil
+                    ? "Select a version. Launching is unavailable until a platform adapter is configured."
+                    : "Select a version, then tap Launch.")
+            navigationItem.rightBarButtonItems?.last?.isEnabled = activeID != nil
             tableView.reloadData()
         }
     }
@@ -61,6 +71,35 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
         picker.delegate = self
         picker.allowsMultipleSelection = false
         present(picker, animated: true)
+    }
+
+    @objc private func launchSelected() {
+        guard let launchHandler else {
+            showMessage("Launch backend not configured", message: "Connect a verified LiveContainer or native runtime adapter before launching.")
+            return
+        }
+        guard let activeID, let selected = installations.first(where: { $0.id == activeID }) else {
+            showMessage("No version selected", message: "Import and select a Geometry Dash IPA first.")
+            return
+        }
+        navigationItem.rightBarButtonItems?.last?.isEnabled = false
+        statusLabel.text = "Preparing \(selected.displayName)…"
+        Task {
+            do {
+                try await launchHandler(selected)
+                statusLabel.text = "The host accepted the launch request."
+            } catch {
+                statusLabel.text = error.localizedDescription
+                showMessage("Unable to launch", message: error.localizedDescription)
+            }
+            navigationItem.rightBarButtonItems?.last?.isEnabled = true
+        }
+    }
+
+    private func showMessage(_ title: String, message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
