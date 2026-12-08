@@ -27,17 +27,24 @@ jobs:
 
   tweak-package:
     name: Build rootless iOS profile-isolation tweak
-    runs-on: macos-14
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install packaging tools
-        run: brew install ldid dpkg
-      - name: Install Theos
+      - name: Install build dependencies
         run: |
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang make perl python3 git dpkg-dev fakeroot libplist-dev libssl-dev pkg-config
+      - name: Install ldid
+        run: |
+          git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
+          make -C "$RUNNER_TEMP/ldid" -j2
+          sudo make -C "$RUNNER_TEMP/ldid" install
+      - name: Install Theos and iOS SDKs
+        run: |
+          git clone --depth 1 --recursive --shallow-submodules https://github.com/theos/theos.git "$HOME/theos"
           rm -rf "$HOME/theos/sdks"
-          git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
       - name: Build rootless tweak package
         run: make -C Tweak package THEOS="$HOME/theos" FINALPACKAGE=1
       - name: Collect installable package and injection library
