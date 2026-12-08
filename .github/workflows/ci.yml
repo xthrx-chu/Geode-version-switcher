@@ -1,4 +1,4 @@
-name: GVS Swift Package CI
+name: GVS Swift Package and Tweak CI
 
 on:
   push:
@@ -20,15 +20,32 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Select Swift toolchain
         run: swift --version
-
       - name: Resolve dependencies
         run: swift package resolve
-
       - name: Build
         run: swift build -v
-
       - name: Test
         run: swift test -v
+
+  tweak-package:
+    name: Build rootless iOS profile-isolation tweak
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install packaging tools
+        run: brew install ldid
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
+      - name: Build rootless tweak package
+        run: make -C Tweak package THEOS="$HOME/theos" FINALPACKAGE=1
+      - name: Upload tweak package
+        uses: actions/upload-artifact@v4
+        with:
+          name: GVSProfileIsolation-rootless-deb
+          path: Tweak/packages/*.deb
+          if-no-files-found: error

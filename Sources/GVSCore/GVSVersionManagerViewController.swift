@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import UIKit
 import UniformTypeIdentifiers
 
@@ -160,3 +161,4 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
         return UISwipeActionsConfiguration(actions: [remove])
     }
 }
+#endif
