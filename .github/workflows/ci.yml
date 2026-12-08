@@ -12,19 +12,20 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Swift and Xcode versions
+      - name: Print toolchain versions
         run: |
           swift --version
-          xcodebuild -project GVSCore.xcodeproj -scheme GVSCore -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/GVS-DerivedData" BUILD_LIBRARY_FOR_DISTRIBUTION=YES SKIP_INSTALL=NO CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -version
       - name: Resolve Swift packages
         run: swift package resolve
       - name: Build Swift package
         run: swift build -v
       - name: Run unit tests
         run: swift test -v
+      - name: Verify Xcode project scheme
+        run: xcodebuild -list -project GVSCore.xcodeproj
       - name: Build dynamic framework for iOS devices
-        run: |
-          xcodebuild             -project GVSCore.xcodeproj             -scheme GVSCore             -configuration Release             -destination 'generic/platform=iOS'             -derivedDataPath "$RUNNER_TEMP/GVS-DerivedData"             BUILD_LIBRARY_FOR_DISTRIBUTION=YES             SKIP_INSTALL=NO             CODE_SIGNING_ALLOWED=NO             build
+        run: xcodebuild -project GVSCore.xcodeproj -scheme GVSCore -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/GVS-DerivedData" BUILD_LIBRARY_FOR_DISTRIBUTION=YES SKIP_INSTALL=NO CODE_SIGNING_ALLOWED=NO build
       - name: Verify framework binary and metadata
         run: |
           FRAMEWORK="$RUNNER_TEMP/GVS-DerivedData/Build/Products/Release-iphoneos/GVSCore.framework"
