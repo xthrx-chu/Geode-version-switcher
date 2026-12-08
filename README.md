@@ -2,46 +2,55 @@
 
 Geode Version Switcher (GVS) is an iOS/iPadOS version-management framework and launcher UI for user-supplied Geometry Dash IPA files.
 
-**Current status: foundation implementation.** IPA inspection, local archive registration, version selection, compatibility evaluation, isolated profile metadata, and a UIKit manager screen are implemented as the first increment. Actual installation and launch are deliberately delegated to a separately verified LiveContainer/native adapter; this repository does not claim that those adapters are complete yet.
+**Current status: core foundation plus a native profile-isolation tweak.** IPA inspection, local archive registration, version selection, compatibility evaluation, profile/backup primitives, and a UIKit manager screen are implemented. The rootless Theos tweak and Settings pane isolate Documents and Application Support data for a native Geometry Dash installation. LiveContainer import/launch and a cross-process native launch bridge remain host-integration work; the project does not claim end-to-end version launching yet.
 
 ## Goals
 
-- Import IPA files supplied by the user and inspect them without executing them.
+- Import user-supplied IPA files and inspect them without executing them.
 - Keep multiple source IPAs and installation records side-by-side.
 - Select a game version from a launcher-facing UIKit screen.
 - Evaluate Geode loader compatibility from explicit, evidence-backed rules.
 - Keep mod-profile and save-backup namespaces separate per installation.
-- Integrate with LiveContainer through a version-specific adapter, without duplicating its signing, container, or launch implementation.
-- Offer an optional native/tweak adapter only in environments that explicitly support it.
+- Integrate with LiveContainer through its supported import, signing and launch APIs.
+- Offer native profile isolation on supported rootless jailbreak/tweak-loader environments.
 
 ## Safety and platform constraints
 
-GVS does not download, redistribute, decrypt, resign, patch, or execute Geometry Dash binaries. The user supplies the IPA and remains responsible for having lawful access and a valid installation/signing route. Import only stores the original archive and its metadata. iOS code signing and LiveContainer constraints remain in force.
+GVS does not download, redistribute, decrypt, resign, patch, or execute Geometry Dash binaries. The user supplies the IPA and remains responsible for lawful access and a valid installation/signing route. iOS code signing and LiveContainer constraints remain in force.
 
-A selected version is not launched by swapping a running process's executable. A launch adapter must prepare/launch the selected app using supported platform mechanisms. The default adapter intentionally reports that no launch backend is configured.
+The native tweak does **not** replace the installed executable or clone an app. It isolates the native game's Documents and Application Support directories under a profile selected in Settings. For multiple independently installed game builds, use the LiveContainer route.
 
 ## Repository layout
 
 - `Sources/GVSCore/`: reusable Swift core, IPA inspection, registry, compatibility, profile and backup primitives, launch contracts.
-- `Tests/GVSCoreTests/`: unit tests.
+- `Tweak/`: rootless Theos tweak, Settings profile selector, package metadata and build instructions.
+- `Tests/GVSCoreTests/`: Swift unit tests.
 - `Docs/ARCHITECTURE.md`: component boundaries and integration plan.
-- `Docs/LIVECONTAINER-INTEGRATION.md`: integration contract and acceptance gates.
-- `.github/workflows/ci.yml`: Swift package validation.
+- `Docs/LIVECONTAINER-INTEGRATION.md`: LiveContainer integration contract and acceptance gates.
+- `.github/workflows/ci.yml`: Swift build/tests and rootless tweak package build.
 
 ## Build and test
 
-Requires Swift 5.9+ and a macOS runner for iOS-facing integration work.
+Core (Swift 5.9+, macOS):
 
 ```sh
 swift package resolve
+swift build
 swift test
 ```
 
-The core package can also be built for an iOS target from Xcode. This initial package does not include a signed host app, provisioning profile, LiveContainer entitlement, or a distributable IPA.
+Native tweak (Theos + iOS SDK):
+
+```sh
+cd Tweak
+make package FINALPACKAGE=1
+```
+
+GitHub Actions builds the Swift package and produces a rootless `.deb` artifact for the tweak. A successful simulator/CI build does not replace on-device testing.
 
 ## Integration
 
-Embed `GVSCore` in the Geode iOS Launcher and present `GVSVersionManagerViewController`. Supply a concrete `GVSLaunchAdapter` implementation after verifying the exact LiveContainer API/version or the supported native runtime. See the integration documents before connecting a launch backend.
+Embed `GVSCore` in the Geode iOS Launcher and present `GVSVersionManagerViewController`. Supply a concrete `GVSLaunchAdapter` only after verifying the exact LiveContainer revision or native runtime API. See the integration documents before connecting a launch backend.
 
 ## Compatibility data
 
@@ -51,4 +60,4 @@ Embed `GVSCore` in the Geode iOS Launcher and present `GVSVersionManagerViewCont
 
 This project is licensed under the **MIT License**. See [LICENSE](LICENSE). Copyright (c) 2026 xthrx-chu. Redistributions must retain the copyright and permission notice.
 
-Third-party dependencies retain their own licences and notices. In particular, ZIPFoundation retains its separate MIT licence through Swift Package Manager.
+Third-party dependencies retain their own licences and notices. ZIPFoundation retains its separate MIT licence through Swift Package Manager.
