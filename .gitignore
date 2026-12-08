@@ -6,3 +6,7 @@ DerivedData/
 *.tipa
 *.xcarchive
 .DS_Store
+.theos/
+packages/
+*.deb
+*.dylib

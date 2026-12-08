@@ -43,9 +43,14 @@ jobs:
           git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
       - name: Build rootless tweak package
         run: make -C Tweak package THEOS="$HOME/theos" FINALPACKAGE=1
-      - name: Upload tweak package
+      - name: Collect installable package and injection library
+        run: |
+          mkdir -p "$RUNNER_TEMP/gvs-artifacts"
+          find Tweak -type f \\( -name '*.deb' -o -name 'GVSProfileIsolation.dylib' \\) -exec cp {} "$RUNNER_TEMP/gvs-artifacts/" \\;
+          test -f "$RUNNER_TEMP/gvs-artifacts/GVSProfileIsolation.dylib"
+      - name: Upload tweak outputs
         uses: actions/upload-artifact@v4
         with:
-          name: GVSProfileIsolation-rootless-deb
-          path: Tweak/packages/*.deb
+          name: GVSProfileIsolation-iOS
+          path: ${{ runner.temp }}/gvs-artifacts/*
           if-no-files-found: error
