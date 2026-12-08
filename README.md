@@ -49,4 +49,6 @@ Embed `GVSCore` in the Geode iOS Launcher and present `GVSVersionManagerViewCont
 
 ## Licensing
 
-No project license has been selected in this initial scaffold. Review and add the intended license before publishing or redistributing the code. ZIPFoundation retains its own MIT license and notices through Swift Package Manager.
+This project is licensed under the **MIT License**. See [LICENSE](LICENSE). Copyright (c) 2026 xthrx-chu. Redistributions must retain the copyright and permission notice.
+
+Third-party dependencies retain their own licences and notices. In particular, ZIPFoundation retains its separate MIT licence through Swift Package Manager.
