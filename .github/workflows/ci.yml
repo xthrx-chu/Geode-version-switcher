@@ -40,11 +40,14 @@ jobs:
           git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
           make -C "$RUNNER_TEMP/ldid" -j2
           sudo make -C "$RUNNER_TEMP/ldid" install
-      - name: Install Theos and iOS SDKs
+      - name: Install Theos, iOS SDKs and cross-compiler
         run: |
           git clone --depth 1 --recursive --shallow-submodules https://github.com/theos/theos.git "$HOME/theos"
           rm -rf "$HOME/theos/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          ARCH="$(uname -m)"
+          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-${ARCH}.tar.xz" | tar -xJf - -C "$HOME/theos/toolchain"
+          test -x "$HOME/theos/toolchain/linux/iphone/bin/clang"
       - name: Build rootless tweak package
         run: make -C Tweak package THEOS="$HOME/theos" FINALPACKAGE=1
       - name: Collect installable package and injection library
