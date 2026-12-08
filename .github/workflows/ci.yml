@@ -36,11 +36,28 @@ jobs:
           plutil -lint "$FRAMEWORK/Info.plist"
           mkdir -p "$RUNNER_TEMP/gvs-framework"
           ditto "$FRAMEWORK" "$RUNNER_TEMP/gvs-framework/GVSCore.framework"
+          cp "$FRAMEWORK/GVSCore" "$RUNNER_TEMP/gvs-framework/GVSCore.dylib"
+          install_name_tool -id "@rpath/GVSCore.dylib" "$RUNNER_TEMP/gvs-framework/GVSCore.dylib"
+          mkdir -p "$RUNNER_TEMP/gvs-framework/GVSCore-dylib/Modules"
+          cp "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" "$RUNNER_TEMP/gvs-framework/GVSCore-dylib/GVSCore.dylib"
+          ditto "$FRAMEWORK/Modules" "$RUNNER_TEMP/gvs-framework/GVSCore-dylib/Modules"
+          test -s "$RUNNER_TEMP/gvs-framework/GVSCore-dylib/GVSCore.dylib"
+          xcrun lipo "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" -verify_arch arm64
+          file "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" | grep -q 'dynamically linked shared library'
       - name: Upload framework build artifact
         uses: actions/upload-artifact@v4
         with:
           name: GVSCore-framework-iOS-arm64
           path: ${{ runner.temp }}/gvs-framework/GVSCore.framework
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload standalone dylib build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GVSCore-dylib-iOS-arm64
+          path: |
+            ${{ runner.temp }}/gvs-framework/GVSCore.dylib
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib/Modules
           if-no-files-found: error
           retention-days: 90
       - name: Package release assets
@@ -49,6 +66,10 @@ jobs:
           cd "$RUNNER_TEMP/gvs-framework"
           ditto -c -k --sequesterRsrc --keepParent GVSCore.framework GVSCore-framework-iOS-arm64.zip
           shasum -a 256 GVSCore-framework-iOS-arm64.zip > GVSCore-framework-iOS-arm64.zip.sha256
+          ditto -c -k --sequesterRsrc --keepParent GVSCore-dylib GVSCore-dylib-iOS-arm64.zip
+          cp GVSCore.dylib GVSCore-dylib-iOS-arm64.dylib
+          shasum -a 256 GVSCore-dylib-iOS-arm64.zip > GVSCore-dylib-iOS-arm64.zip.sha256
+          shasum -a 256 GVSCore-dylib-iOS-arm64.dylib > GVSCore-dylib-iOS-arm64.dylib.sha256
       - name: Upload release package artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -57,6 +78,10 @@ jobs:
           path: |
             ${{ runner.temp }}/gvs-framework/GVSCore-framework-iOS-arm64.zip
             ${{ runner.temp }}/gvs-framework/GVSCore-framework-iOS-arm64.zip.sha256
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.zip
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.zip.sha256
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Publish GitHub Release
