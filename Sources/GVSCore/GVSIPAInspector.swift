@@ -52,7 +52,11 @@ public struct GVSIPAInspector {
     }
 
     public func inspect(_ url: URL) throws -> GVSIPAInspection {
-        guard url.isFileURL, let archive = Archive(url: url, accessMode: .read) else {
+        guard url.isFileURL else { throw GVSIPAInspectionError.unreadableArchive }
+        let archive: Archive
+        do {
+            archive = try Archive(url: url, accessMode: .read)
+        } catch {
             throw GVSIPAInspectionError.unreadableArchive
         }
 
@@ -121,7 +125,7 @@ public struct GVSIPAInspector {
     private func extractData(from entry: Entry, archive: Archive, limit: Int) throws -> Data {
         var result = Data()
         var exceededLimit = false
-        try archive.extract(entry) { chunk in
+        _ = try archive.extract(entry) { chunk in
             guard !exceededLimit else { return }
             if chunk.count > limit - result.count {
                 exceededLimit = true
@@ -136,10 +140,14 @@ public struct GVSIPAInspector {
     private static func machOArchitectures(_ data: Data) throws -> [String] {
         func u32(_ offset: Int, littleEndian: Bool) -> UInt32? {
             guard offset >= 0, offset + 4 <= data.count else { return nil }
-            let b = [UInt32](data[offset..<(offset + 4)])
-            return littleEndian
-                ? b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)
-                : (b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]
+            let b0 = UInt32(data[offset])
+            let b1 = UInt32(data[offset + 1])
+            let b2 = UInt32(data[offset + 2])
+            let b3 = UInt32(data[offset + 3])
+            if littleEndian {
+                return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
+            }
+            return (b0 << 24) | (b1 << 16) | (b2 << 8) | b3
         }
         func name(for cpu: UInt32) -> String? {
             switch cpu {
