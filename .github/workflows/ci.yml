@@ -46,7 +46,7 @@ jobs:
       - name: Collect installable package and injection library
         run: |
           mkdir -p "$RUNNER_TEMP/gvs-artifacts"
-          find Tweak -type f \\( -name '*.deb' -o -name 'GVSProfileIsolation.dylib' \\) -exec cp {} "$RUNNER_TEMP/gvs-artifacts/" \\;
+          find Tweak -type f \( -name '*.deb' -o -name 'GVSProfileIsolation.dylib' \) -exec cp {} "$RUNNER_TEMP/gvs-artifacts/" \;
           test -f "$RUNNER_TEMP/gvs-artifacts/GVSProfileIsolation.dylib"
       - name: Upload tweak outputs
         uses: actions/upload-artifact@v4
