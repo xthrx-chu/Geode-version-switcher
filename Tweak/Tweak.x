@@ -70,7 +70,7 @@ static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
 
 - (NSArray *)URLsForDirectory:(NSSearchPathDirectory)directory
                              inDomains:(NSSearchPathDomainMask)domainMask {
-    NSArray<NSURL *> *originals = %orig;
+    NSArray *originals = %orig;
     if (!GVSIsTargetProcess() || !(domainMask & NSUserDomainMask) || originals.count == 0) return originals;
 
     NSString *leaf = nil;
@@ -78,7 +78,7 @@ static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
     if (directory == NSApplicationSupportDirectory) leaf = @"Application Support";
     if (!leaf) return originals;
 
-    NSMutableArray<NSURL *> *redirected = [NSMutableArray arrayWithCapacity:originals.count];
+    NSMutableArray *redirected = [NSMutableArray arrayWithCapacity:originals.count];
     for (NSURL *url in originals) {
         [redirected addObject:GVSProfileURL(url, leaf, YES)];
     }
@@ -104,7 +104,6 @@ static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
     }
     return redirected;
 }
-%end
 
 %ctor {
     @autoreleasepool {
