@@ -12,3 +12,12 @@ GVSProfileIsolation_LIBRARIES = substrate
 GVSProfileIsolation_INSTALL_PATH = /Library/MobileSubstrate/DynamicLibraries
 
 include $(THEOS_MAKE_PATH)/tweak.mk
+
+BUNDLE_NAME = GVSProfilePrefs
+GVSProfilePrefs_FILES = GVSProfilePrefs.m
+GVSProfilePrefs_CFLAGS = -fobjc-arc
+GVSProfilePrefs_FRAMEWORKS = UIKit
+GVSProfilePrefs_PRIVATE_FRAMEWORKS = Preferences
+GVSProfilePrefs_INSTALL_PATH = /Library/PreferenceBundles
+
+include $(THEOS_MAKE_PATH)/bundle.mk

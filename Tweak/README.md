@@ -12,13 +12,9 @@ This is not an IPA installer, executable patcher, signer, or app-cloning mechani
 
 ## Select a profile
 
-The tweak reads the global preference domain `com.xthrx.gvs`, key `ActiveProfile`. Set it to a short profile identifier containing letters, digits, hyphens, or underscores. If unset or invalid, `default` is used. The selected value is read at process startup; fully terminate and relaunch Geometry Dash after changing it.
+After installing the package, open **Settings → GVS Profile Isolation** and enter a profile identifier containing letters, digits, hyphens, or underscores. The value is stored in the global preference domain `com.xthrx.gvs`, key `ActiveProfile`. If unset or invalid, `default` is used.
 
-On a rootless jailbreak, the preference is normally stored at:
-
-`/var/jb/var/mobile/Library/Preferences/com.xthrx.gvs.plist`
-
-Use a preference editor or a rootless-jailbreak shell to set the key. Do not edit the file while Geometry Dash is running.
+The selected profile is read when Geometry Dash starts. Fully terminate and relaunch Geometry Dash after changing it. The first use of a profile starts with empty isolated directories; existing data is not automatically copied or deleted. Back up existing saves before adopting profile isolation.
 
 ## Build
 
@@ -28,7 +24,7 @@ From this directory with Theos installed:
 make package FINALPACKAGE=1
 ```
 
-The package installs a bundle-filtered dynamic library and only targets Geometry Dash. If the tweak cannot create a profile directory, it falls back to the original directory rather than preventing the game from launching.
+The package builds the bundle-filtered tweak and its Settings preference pane. If the tweak cannot create a profile directory, it falls back to the original directory rather than preventing the game from launching.
 
 ## Data layout
 
@@ -37,4 +33,4 @@ For a selected profile named `stable`, the tweak uses:
 - `Documents/.gvs-profiles/stable/Documents`
 - `Library/Application Support/.gvs-profiles/stable/Application Support`
 
-Existing game data is not moved or deleted. The first profile starts with an empty isolated data directory; back up existing saves before adopting profile isolation.
+Only the target Geometry Dash process is hooked. Other applications are unaffected.
