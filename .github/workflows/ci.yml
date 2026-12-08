@@ -82,6 +82,10 @@ jobs:
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.zip.sha256
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib.sha256
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.zip
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.zip.sha256
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib
+            ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Publish GitHub Release
