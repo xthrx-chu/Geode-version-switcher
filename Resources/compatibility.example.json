@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "gameVersion": "REPLACE_WITH_TESTED_GD_VERSION",
+      "geodeVersion": "REPLACE_WITH_TESTED_GEODE_VERSION",
+      "status": "unknown",
+      "evidence": "Example only; replace with a pinned upstream source or reproducible device-test record.",
+      "testedOn": null
+    }
+  ]
+}

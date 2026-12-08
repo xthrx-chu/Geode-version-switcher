@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+DerivedData/
+.build-artifacts/
+*.ipa
+*.tipa
+*.xcarchive
+.DS_Store
