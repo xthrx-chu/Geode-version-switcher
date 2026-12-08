@@ -25,7 +25,7 @@ static NSString *GVSActiveProfile(void) {
 }
 
 static NSString *GVSProfilePath(NSString *basePath, NSString *leaf, BOOL create) {
-    if (basePath.length == 0 || [basePath containsString:@"/.gvs-profiles/"]) return basePath;
+    if (basePath.length == 0 || [basePath containsString:@"/.gvs-profiles/"] || ![basePath hasPrefix:NSHomeDirectory()]) return basePath;
 
     NSString *profilePath = [[[[basePath stringByAppendingPathComponent:@".gvs-profiles"]
                               stringByAppendingPathComponent:GVSActiveProfile()]
