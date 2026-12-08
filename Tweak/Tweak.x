@@ -68,7 +68,7 @@ static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
     return original;
 }
 
-- (NSArray<NSURL *> *)URLsForDirectory:(NSSearchPathDirectory)directory
+- (NSArray *)URLsForDirectory:(NSSearchPathDirectory)directory
                              inDomains:(NSSearchPathDomainMask)domainMask {
     NSArray<NSURL *> *originals = %orig;
     if (!GVSIsTargetProcess() || !(domainMask & NSUserDomainMask) || originals.count == 0) return originals;
@@ -87,8 +87,7 @@ static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
 
 %end
 
-%hookf(NSArray *, NSSearchPathForDirectoriesInDomains,
-       NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask) {
+%hookf(NSArray *, NSSearchPathForDirectoriesInDomains, NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask) {
     NSArray *originals = %orig;
     if (!GVSIsTargetProcess() || !(domainMask & NSUserDomainMask) || originals.count == 0) {
         return originals;
