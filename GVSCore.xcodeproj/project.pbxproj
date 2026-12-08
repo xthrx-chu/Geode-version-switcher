@@ -1,0 +1,56 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  classes = {};
+  objectVersion = 60;
+  objects = {
+    000000000000000000000001 /* GVSApplicationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSApplicationStore.swift; sourceTree = "<group>"; };
+    000000000000000000000002 /* GVSApplicationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001; };
+    000000000000000000000003 /* GVSCompatibilityEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSCompatibilityEngine.swift; sourceTree = "<group>"; };
+    000000000000000000000004 /* GVSCompatibilityEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003; };
+    000000000000000000000005 /* GVSHostBridges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSHostBridges.swift; sourceTree = "<group>"; };
+    000000000000000000000006 /* GVSHostBridges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005; };
+    000000000000000000000007 /* GVSIPAInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSIPAInspector.swift; sourceTree = "<group>"; };
+    000000000000000000000008 /* GVSIPAInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007; };
+    000000000000000000000009 /* GVSInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSInstallation.swift; sourceTree = "<group>"; };
+    00000000000000000000000A /* GVSInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009; };
+    00000000000000000000000B /* GVSLaunchAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSLaunchAdapter.swift; sourceTree = "<group>"; };
+    00000000000000000000000C /* GVSLaunchAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B; };
+    00000000000000000000000D /* GVSLiveContainerLaunchAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSLiveContainerLaunchAdapter.swift; sourceTree = "<group>"; };
+    00000000000000000000000E /* GVSLiveContainerLaunchAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D; };
+    00000000000000000000000F /* GVSNativeTweakLaunchAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSNativeTweakLaunchAdapter.swift; sourceTree = "<group>"; };
+    000000000000000000000010 /* GVSNativeTweakLaunchAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F; };
+    000000000000000000000011 /* GVSProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSProfileStore.swift; sourceTree = "<group>"; };
+    000000000000000000000012 /* GVSProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011; };
+    000000000000000000000013 /* GVSSaveBackupStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSSaveBackupStore.swift; sourceTree = "<group>"; };
+    000000000000000000000014 /* GVSSaveBackupStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013; };
+    000000000000000000000015 /* GVSSaveSwapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSSaveSwapper.swift; sourceTree = "<group>"; };
+    000000000000000000000016 /* GVSSaveSwapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015; };
+    000000000000000000000017 /* GVSSaveSwapperViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSSaveSwapperViewController.swift; sourceTree = "<group>"; };
+    000000000000000000000018 /* GVSSaveSwapperViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017; };
+    000000000000000000000019 /* GVSVersionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSVersionManager.swift; sourceTree = "<group>"; };
+    00000000000000000000001A /* GVSVersionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000019; };
+    00000000000000000000001B /* GVSVersionManagerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GVSVersionManagerViewController.swift; sourceTree = "<group>"; };
+    00000000000000000000001C /* GVSVersionManagerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001B; };
+    00000000000000000000001D /* GVSCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = GVSCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+    00000000000000000000001E /* GVSCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D; };
+    00000000000000000000002D /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 00000000000000000000002E; };
+    00000000000000000000001F /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000002,000000000000000000000004,000000000000000000000006,000000000000000000000008,00000000000000000000000A,00000000000000000000000C,00000000000000000000000E,000000000000000000000010,000000000000000000000012,000000000000000000000014,000000000000000000000016,000000000000000000000018,00000000000000000000001A,00000000000000000000001C); runOnlyForDeploymentPostprocessing = 0; };
+    000000000000000000000020 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000002D); runOnlyForDeploymentPostprocessing = 0; };
+    000000000000000000000021 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    000000000000000000000022 /* GVSCore Sources */ = {isa = PBXGroup; children = (000000000000000000000001,000000000000000000000003,000000000000000000000005,000000000000000000000007,000000000000000000000009,00000000000000000000000B,00000000000000000000000D,00000000000000000000000F,000000000000000000000011,000000000000000000000013,000000000000000000000015,000000000000000000000017,000000000000000000000019,00000000000000000000001B); path = Sources/GVSCore; sourceTree = "<group>"; };
+    000000000000000000000023 /* Products */ = {isa = PBXGroup; children = (00000000000000000000001D); name = Products; sourceTree = "<group>"; };
+    000000000000000000000024 = {isa = PBXGroup; children = (000000000000000000000022,000000000000000000000023); sourceTree = "<group>"; };
+    00000000000000000000002F /* XCRemoteSwiftPackageReference ZIPFoundation */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/weichsel/ZIPFoundation.git"; requirement = {kind = exactVersion; version = 0.9.19; }; };
+    00000000000000000000002E /* ZIPFoundation */ = {isa = XCSwiftPackageProductDependency; package = 00000000000000000000002F; productName = ZIPFoundation; };
+    000000000000000000000025 /* GVSCore */ = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000028; buildPhases = (00000000000000000000001F,000000000000000000000020,000000000000000000000021); buildRules = (); dependencies = (); name = GVSCore; packageProductDependencies = (00000000000000000000002E); productName = GVSCore; productReference = 00000000000000000000001D; productType = "com.apple.product-type.framework"; };
+    000000000000000000000026 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1640; TargetAttributes = {000000000000000000000025 = {CreatedOnToolsVersion = 16.4; }; }; }; buildConfigurationList = 000000000000000000000027; compatibilityVersion = "Xcode 15.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en,Base); mainGroup = 000000000000000000000024; packageReferences = (00000000000000000000002F); productRefGroup = 000000000000000000000023; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000025); };
+    000000000000000000000029 = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; DEBUG_INFORMATION_FORMAT = dwarf; }; name = Debug; };
+    00000000000000000000002A = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; }; name = Release; };
+    00000000000000000000002B = {isa = XCBuildConfiguration; buildSettings = {BUILD_LIBRARY_FOR_DISTRIBUTION = YES; CODE_SIGNING_ALLOWED = NO; DEFINES_MODULE = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = GVSCore; INFOPLIST_KEY_CFBundlePackageType = FMWK; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MACH_O_TYPE = mh_dylib; PRODUCT_BUNDLE_IDENTIFIER = com.xthrx.gvs.core; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = NO; SWIFT_EMIT_LOC_STRINGS = NO; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+    00000000000000000000002C = {isa = XCBuildConfiguration; buildSettings = {BUILD_LIBRARY_FOR_DISTRIBUTION = YES; CODE_SIGNING_ALLOWED = NO; DEFINES_MODULE = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = GVSCore; INFOPLIST_KEY_CFBundlePackageType = FMWK; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MACH_O_TYPE = mh_dylib; PRODUCT_BUNDLE_IDENTIFIER = com.xthrx.gvs.core; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = NO; SWIFT_EMIT_LOC_STRINGS = NO; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+    000000000000000000000027 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000029,00000000000000000000002A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+    000000000000000000000028 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000002B,00000000000000000000002C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  };
+  rootObject = 000000000000000000000026;
+}

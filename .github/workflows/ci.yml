@@ -30,7 +30,8 @@ jobs:
       - name: Build dynamic framework for iOS devices
         run: |
           xcodebuild \
-            -scheme GVSCore \
+            -project GVSCore.xcodeproj \\
+            -scheme GVSCore \\
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/GVS-DerivedData" \
