@@ -5,7 +5,7 @@ GVS is a dynamic iOS framework intended to be embedded in the Geode iOS launcher
 - **Game Version Swapper** — imports user-provided Geometry Dash IPAs, tracks each build, and stages each validated `.app` bundle in the Geode-owned `geode/Applications/` directory.
 - **Optional Save Swapper** — a separate, opt-in save-profile manager. It is disabled by default, requires explicit enablement and confirmation for every save switch, and creates a safety backup before replacing the supplied save directory.
 
-**Primary build output: `GVSCore.framework` (iOS device arm64).** The repository no longer builds a Theos/`.deb` injection tweak.
+**Release outputs:** `GVSCore.framework` and a standalone `GVSCore.dylib` (both iOS device arm64). The dylib release includes its Swift module metadata. Both are built from the same source and published with SHA-256 checksums. The repository does not build a Theos/`.deb` injection tweak.
 
 ## Game version storage
 
@@ -56,7 +56,7 @@ swift test
 xcodebuild -project GVSCore.xcodeproj -scheme GVSCore -configuration Release -destination 'generic/platform=iOS' BUILD_LIBRARY_FOR_DISTRIBUTION=YES CODE_SIGNING_ALLOWED=NO build
 ```
 
-GitHub Actions runs Swift tests and builds/verifies an iOS ARM64 `GVSCore.framework` artifact.
+GitHub Actions runs Swift tests, builds and verifies the iOS ARM64 framework and standalone dylib, uploads both build artifacts, and attaches both packages plus SHA-256 checksums to automatic prereleases from `main` and stable releases from `v*` tags.
 
 ## Compatibility
 
