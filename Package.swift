@@ -5,16 +5,13 @@ let package = Package(
     name: "GeodeVersionSwitcher",
     platforms: [.iOS(.v15), .macOS(.v13)],
     products: [
-        .library(name: "GVSCore", targets: ["GVSCore"])
+        .library(name: "GVSCore", type: .dynamic, targets: ["GVSCore"])
     ],
     dependencies: [
         .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.19")
     ],
     targets: [
-        .target(
-            name: "GVSCore",
-            dependencies: [.product(name: "ZIPFoundation", package: "ZIPFoundation")]
-        ),
+        .target(name: "GVSCore", dependencies: [.product(name: "ZIPFoundation", package: "ZIPFoundation")]),
         .testTarget(name: "GVSCoreTests", dependencies: ["GVSCore"])
     ]
 )

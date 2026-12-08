@@ -1,8 +1,0 @@
-{
-    entry = {
-        bundle = GVSProfilePrefs;
-        cell = PSLinkCell;
-        detail = GVSProfilePrefsListController;
-        label = "GVS Profile Isolation";
-    };
-}

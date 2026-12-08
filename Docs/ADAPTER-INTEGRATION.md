@@ -1,39 +1,38 @@
-# Concrete launch adapters
+# Geode launcher integration
 
-GVS ships two adapter implementations. They are integration boundaries, not claims that undocumented host APIs are already wired up.
+GVS is shipped as `GVSCore.framework`, not as an injected Theos tweak. Embed and sign the framework in the Geode iOS launcher target.
 
-## 1. LiveContainer launcher adapter
+## Game version manager
 
-`GVSLiveContainerLaunchAdapter` implements `GVSLaunchAdapter` using `GVSLiveContainerBridge`. The LiveContainer app target must implement that bridge against the exact LiveContainer revision it ships.
+1. Construct `GVSVersionManager`.
+2. Supply a URL for the Geode data directory owned by the launcher.
+3. Construct `GVSApplicationStore(geodeDirectoryURL:)`.
+4. Present `GVSVersionManagerViewController` with a launch handler backed by a supported Geode/LiveContainer API.
+5. The Stage .app action extracts the validated IPA app bundle into `<geodeDirectoryURL>/Applications/`.
 
-Required bridge behavior:
+The framework does not install or launch a nested .app by itself. iOS signing, provisioning, sandboxing and the host's supported launch API remain required.
 
-- Import the supplied, verified IPA using LiveContainer's own supported import and signing pipeline.
-- Return the stable LiveContainer guest-app identifier.
-- Launch that guest app through LiveContainer's supported launch API.
-- Keep guest app containers distinct. Never reuse one guest identifier for two GVS installation IDs.
-- Preserve the user's existing signing, certificate, JIT and entitlement setup.
+## Optional Save Swapper
 
-GVS persists the mapping from its installation UUID to the host guest identifier in an adapter-owned JSON file. A missing/corrupt mapping is an error; GVS does not guess container paths or edit LiveContainer's private database. Forgetting a mapping does not uninstall a guest app.
+The secondary save manager is independent from version management:
 
-## 2. Native profile-isolation tweak
+1. Resolve the exact save directory URL from the host's supported APIs. Never guess another app's container path.
+2. Construct `GVSSaveSwapper(rootURL:)` using GVS-owned Application Support.
+3. Pass it and the save directory URL to `GVSVersionManagerViewController`.
+4. Save Swapper appears as a separate screen and is disabled by default.
+5. Users must explicitly enable it. Every activation requires confirmation.
+6. Before replacing the save directory, GVS stores a backup under `SaveSwapBackups/`.
 
-`Tweak/` contains a rootless Theos package that injects only into the native Geometry Dash bundle identifier `com.robtop.geometryjump`. It provides a Settings pane for choosing a profile and redirects Foundation/C user-domain Documents and Application Support lookups into profile-specific directories.
+Selecting, importing, staging or launching a game version does not call Save Swapper. Turning Save Swapper off does not change the current save. If the embedding app cannot access the target save directory, the operation must fail rather than trying jailbreak paths or private APIs.
 
-This provides real data isolation for one already-installed native game. It does **not** install, re-sign, replace, or select another Geometry Dash executable, and it does not implement `GVSNativeRuntimeBridge` across process boundaries. Multiple game builds still require a supported host such as LiveContainer.
+## Verification requirements
 
-## Launcher UI wiring
-
-The launcher should inject one configured adapter into `GVSLaunchCoordinator`. The selected installation is passed through the compatibility engine first, then its stored IPA URL is supplied to the adapter. The launcher must show adapter errors verbatim and must not display a successful launch state until the host confirms launch.
-
-Recommended UI states:
-
-- **Imported** — IPA is validated and stored by GVS.
-- **Prepared** — host accepted/imported the IPA and GVS has a stable mapping.
-- **Launching** — host launch request is in progress.
-- **Running** — only after an explicit host acknowledgement.
-- **Unavailable** — host bridge, signing or compatibility requirement failed.
-
-## Remaining host-specific work
-
-The LiveContainer bridge must be implemented in the launcher/LiveContainer app target against a pinned revision. A native launch bridge must be implemented only where the host can safely communicate with the injected runtime. Until those host implementations and physical-device tests exist, the launch adapters cannot launch a game on their own.
+- Build and test the Swift package.
+- Build the iOS arm64 dynamic framework and inspect its binary and Info.plist.
+- Import two legally obtained IPAs and verify distinct .app directories under Geode Applications.
+- Verify traversal/symlink entries are rejected and existing app bundles are not overwritten.
+- Verify Save Swapper defaults to disabled.
+- Verify save profile activation is rejected while disabled.
+- Verify an explicit activation backs up the previous save and performs a recoverable replacement.
+- Verify version selection does not alter the supplied save directory.
+- Implement and test the launch handler in the actual Geode host app on a physical iOS device.

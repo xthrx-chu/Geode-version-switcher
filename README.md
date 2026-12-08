@@ -1,63 +1,67 @@
 # Geode Version Switcher
 
-Geode Version Switcher (GVS) is an iOS/iPadOS version-management framework and launcher UI for user-supplied Geometry Dash IPA files.
+GVS is a dynamic iOS framework intended to be embedded in the Geode iOS launcher. It provides two independent features:
 
-**Current status: core foundation plus a native profile-isolation tweak.** IPA inspection, local archive registration, version selection, compatibility evaluation, profile/backup primitives, and a UIKit manager screen are implemented. The rootless Theos tweak and Settings pane isolate Documents and Application Support data for a native Geometry Dash installation. LiveContainer import/launch and a cross-process native launch bridge remain host-integration work; the project does not claim end-to-end version launching yet.
+- **Game Version Swapper** — imports user-provided Geometry Dash IPAs, tracks each build, and stages each validated `.app` bundle in the Geode-owned `geode/Applications/` directory.
+- **Optional Save Swapper** — a separate, opt-in save-profile manager. It is disabled by default, requires explicit enablement and confirmation for every save switch, and creates a safety backup before replacing the supplied save directory.
 
-## Goals
+**Primary build output: `GVSCore.framework` (iOS device arm64).** The repository no longer builds a Theos/`.deb` injection tweak.
 
-- Import user-supplied IPA files and inspect them without executing them.
-- Keep multiple source IPAs and installation records side-by-side.
-- Select a game version from a launcher-facing UIKit screen.
-- Evaluate Geode loader compatibility from explicit, evidence-backed rules.
-- Keep mod-profile and save-backup namespaces separate per installation.
-- Integrate with LiveContainer through its supported import, signing and launch APIs.
-- Offer native profile isolation on supported rootless jailbreak/tweak-loader environments.
+## Game version storage
 
-## Safety and platform constraints
+The host passes a Geode directory URL it owns. When that directory is `/geode`, GVS stages bundles at:
 
-GVS does not download, redistribute, decrypt, resign, patch, or execute Geometry Dash binaries. The user supplies the IPA and remains responsible for lawful access and a valid installation/signing route. iOS code signing and LiveContainer constraints remain in force.
+```text
+/geode/Applications/
+  2.209-<installation-id>.app/
+  2.208-<installation-id>.app/
+```
 
-The native tweak does **not** replace the installed executable or clone an app. It isolates the native game's Documents and Application Support directories under a profile selected in Settings. For multiple independently installed game builds, use the LiveContainer route.
+The framework validates IPA structure and extracts only the single `Payload/*.app` bundle. Unsafe paths and symlinks are rejected, existing bundles are never overwritten, and original IPA archives are retained with SHA-256 verification. Staging an app bundle does not itself install or launch it; the host must provide a supported iOS application launch/import route and satisfy signing, provisioning and sandbox rules.
 
-## Repository layout
+Version selection and staging never change save data.
 
-- `Sources/GVSCore/`: reusable Swift core, IPA inspection, registry, compatibility, profile and backup primitives, launch contracts.
-- `Tweak/`: rootless Theos tweak, Settings profile selector, package metadata and build instructions.
-- `Tests/GVSCoreTests/`: Swift unit tests.
-- `Docs/ARCHITECTURE.md`: component boundaries and integration plan.
-- `Docs/LIVECONTAINER-INTEGRATION.md`: LiveContainer integration contract and acceptance gates.
-- `.github/workflows/ci.yml`: Swift build/tests and rootless tweak package build.
+## Optional Save Swapper
+
+Save Swapper is a distinct secondary feature. It starts **disabled** and is not called by game-version selection, IPA import, app staging or launch. The host supplies the exact save directory URL it owns. The user must enable Save Swapper and explicitly confirm each profile activation. Before activation, GVS copies the current save directory to `SaveSwapBackups/`, stages the selected profile, and performs a rollback-capable directory replacement.
+
+Turning Save Swapper off does not change the currently active save. No automatic save switching occurs when changing Geometry Dash versions. The framework cannot access another app's sandbox unless the embedding host has legitimate access and supplies that URL.
+
+## Launcher integration
+
+Embed and sign `GVSCore.framework` in the Geode iOS launcher. Supply host-owned URLs:
+
+```swift
+let manager = try GVSVersionManager()
+let appStore = GVSApplicationStore(geodeDirectoryURL: geodeDirectoryURL)
+let saveSwapper = GVSSaveSwapper(rootURL: gvsSupportDirectoryURL)
+
+let controller = GVSVersionManagerViewController(
+    manager: manager,
+    launchHandler: verifiedLaunchHandler,
+    applicationStore: appStore,
+    saveSwapper: saveSwapper,
+    saveDirectoryURL: gameSaveDirectoryURL
+)
+```
+
+The launch handler must use a supported Geode/LiveContainer API. GVS does not call private APIs, modify iOS installation databases, resign binaries, or bypass platform restrictions.
 
 ## Build and test
-
-Core (Swift 5.9+, macOS):
 
 ```sh
 swift package resolve
 swift build
 swift test
+xcodebuild -scheme GVSCore -configuration Release -destination 'generic/platform=iOS' BUILD_LIBRARY_FOR_DISTRIBUTION=YES CODE_SIGNING_ALLOWED=NO build
 ```
 
-Native tweak (Theos + iOS SDK):
+GitHub Actions runs Swift tests and builds/verifies an iOS ARM64 `GVSCore.framework` artifact.
 
-```sh
-cd Tweak
-make package FINALPACKAGE=1
-```
+## Compatibility
 
-GitHub Actions builds the Swift package and produces a rootless `.deb` artifact for the tweak. A successful simulator/CI build does not replace on-device testing.
-
-## Integration
-
-Embed `GVSCore` in the Geode iOS Launcher and present `GVSVersionManagerViewController`. Supply a concrete `GVSLaunchAdapter` only after verifying the exact LiveContainer revision or native runtime API. See the integration documents before connecting a launch backend.
-
-## Compatibility data
-
-`GVSCompatibilityEngine` fails closed: an absent rule is `unknown`, not compatible. Do not mark a game/Geode pair verified without a reproducible test on the corresponding build.
+`GVSCompatibilityEngine` fails closed: a missing game/Geode rule is `unknown`, not compatible. Do not claim historical-version support without a reproducible test.
 
 ## Licensing
 
-This project is licensed under the **MIT License**. See [LICENSE](LICENSE). Copyright (c) 2026 xthrx-chu. Redistributions must retain the copyright and permission notice.
-
-Third-party dependencies retain their own licences and notices. ZIPFoundation retains its separate MIT licence through Swift Package Manager.
+MIT License. Copyright (c) 2026 xthrx-chu. See [LICENSE](LICENSE). Third-party dependencies retain their own licences.

@@ -1,63 +1,55 @@
-name: GVS Swift Package and Tweak CI
-
+name: GVS Framework CI
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   swift-tests:
     name: Build and test GVSCore
     runs-on: macos-15
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Select Swift toolchain
+      - uses: actions/checkout@v4
+      - name: Swift toolchain
         run: swift --version
-      - name: Resolve dependencies
+      - name: Resolve packages
         run: swift package resolve
-      - name: Build
+      - name: Build package
         run: swift build -v
-      - name: Test
+      - name: Run unit tests
         run: swift test -v
-
-  tweak-package:
-    name: Build rootless iOS profile-isolation tweak
-    runs-on: ubuntu-24.04
+  ios-framework:
+    name: Build and verify iOS GVSCore.framework
+    runs-on: macos-15
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Install build dependencies
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build dynamic framework for iOS devices
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang make perl python3 git dpkg-dev fakeroot libplist-dev libssl-dev pkg-config
-      - name: Install ldid
+          xcodebuild \
+            -scheme GVSCore \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/GVS-DerivedData" \
+            BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
+            SKIP_INSTALL=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Verify framework binary and metadata
         run: |
-          git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
-          make -C "$RUNNER_TEMP/ldid" -j2
-          sudo make -C "$RUNNER_TEMP/ldid" install
-      - name: Install Theos, iOS SDKs and cross-compiler
-        run: |
-          git clone --depth 1 --recursive --shallow-submodules https://github.com/theos/theos.git "$HOME/theos"
-          rm -rf "$HOME/theos/sdks"
-          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
-          ARCH="$(uname -m)"
-          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-${ARCH}.tar.xz" | tar -xJf - -C "$HOME/theos/toolchain"
-          test -x "$HOME/theos/toolchain/linux/iphone/bin/clang"
-      - name: Build rootless tweak package
-        run: make -C Tweak package THEOS="$HOME/theos" FINALPACKAGE=1
-      - name: Collect installable package and injection library
-        run: |
-          mkdir -p "$RUNNER_TEMP/gvs-artifacts"
-          find Tweak -type f \( -name '*.deb' -o -name 'GVSProfileIsolation.dylib' \) -exec cp {} "$RUNNER_TEMP/gvs-artifacts/" \;
-          test -f "$RUNNER_TEMP/gvs-artifacts/GVSProfileIsolation.dylib"
-      - name: Upload tweak outputs
+          FRAMEWORK="$RUNNER_TEMP/GVS-DerivedData/Build/Products/Release-iphoneos/GVSCore.framework"
+          test -d "$FRAMEWORK"
+          test -s "$FRAMEWORK/GVSCore"
+          xcrun lipo -verify_arch arm64 "$FRAMEWORK/GVSCore"
+          plutil -lint "$FRAMEWORK/Info.plist"
+          mkdir -p "$RUNNER_TEMP/gvs-framework"
+          ditto "$FRAMEWORK" "$RUNNER_TEMP/gvs-framework/GVSCore.framework"
+      - name: Upload framework artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GVSProfileIsolation-iOS
-          path: ${{ runner.temp }}/gvs-artifacts/*
+          name: GVSCore-framework-iOS-arm64
+          path: ${{ runner.temp }}/gvs-framework/GVSCore.framework
           if-no-files-found: error

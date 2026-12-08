@@ -1,9 +1,0 @@
-Package: com.xthrx.gvs-profile-isolation
-Name: GVS Profile Isolation
-Version: 1.0.0
-Architecture: iphoneos-arm64
-Description: Isolates Geometry Dash Documents and Application Support data by named profile.
-Maintainer: xthrx-chu
-Author: xthrx-chu
-Section: Tweaks
-Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader

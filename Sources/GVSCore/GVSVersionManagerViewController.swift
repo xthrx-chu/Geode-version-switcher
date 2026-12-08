@@ -8,14 +8,26 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
 
     private let manager: GVSVersionManager
     private let launchHandler: LaunchHandler?
+    private let applicationStore: GVSApplicationStore?
+    private let saveSwapper: GVSSaveSwapper?
+    private let saveDirectoryURL: URL?
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let statusLabel = UILabel()
     private var installations: [GVSInstallation] = []
     private var activeID: UUID?
 
-    public init(manager: GVSVersionManager, launchHandler: LaunchHandler? = nil) {
+    public init(
+        manager: GVSVersionManager,
+        launchHandler: LaunchHandler? = nil,
+        applicationStore: GVSApplicationStore? = nil,
+        saveSwapper: GVSSaveSwapper? = nil,
+        saveDirectoryURL: URL? = nil
+    ) {
         self.manager = manager
         self.launchHandler = launchHandler
+        self.applicationStore = applicationStore
+        self.saveSwapper = saveSwapper
+        self.saveDirectoryURL = saveDirectoryURL
         super.init(nibName: nil, bundle: nil)
         title = "GD Versions"
     }
@@ -27,10 +39,15 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
     public override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        navigationItem.rightBarButtonItems = [
-            UIBarButtonItem(title: "Import IPA", style: .done, target: self, action: #selector(importIPA)),
-            UIBarButtonItem(title: "Launch", style: .plain, target: self, action: #selector(launchSelected))
-        ]
+        var actions = [UIBarButtonItem(title: "Import IPA", style: .done, target: self, action: #selector(importIPA))]
+        if applicationStore != nil {
+            actions.append(UIBarButtonItem(title: "Stage .app", style: .plain, target: self, action: #selector(stageSelected)))
+        }
+        if saveSwapper != nil, saveDirectoryURL != nil {
+            actions.append(UIBarButtonItem(title: "Save Swapper", style: .plain, target: self, action: #selector(openSaveSwapper)))
+        }
+        actions.append(UIBarButtonItem(title: "Launch", style: .plain, target: self, action: #selector(launchSelected)))
+        navigationItem.rightBarButtonItems = actions
         statusLabel.numberOfLines = 0
         statusLabel.font = .preferredFont(forTextStyle: .footnote)
         statusLabel.textColor = .secondaryLabel
@@ -72,6 +89,29 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
         picker.delegate = self
         picker.allowsMultipleSelection = false
         present(picker, animated: true)
+    }
+
+    @objc private func stageSelected() {
+        guard let applicationStore, let activeID else {
+            showMessage("No version selected", message: "Import and select a Geometry Dash IPA first.")
+            return
+        }
+        statusLabel.text = "Staging application in geode/Applications…"
+        Task {
+            do {
+                let url = try await manager.stageApplication(for: activeID, using: applicationStore)
+                statusLabel.text = "Staged \(url.lastPathComponent). Save data was not changed."
+            } catch {
+                statusLabel.text = error.localizedDescription
+                showMessage("Unable to stage .app", message: error.localizedDescription)
+            }
+        }
+    }
+
+    @objc private func openSaveSwapper() {
+        guard let saveSwapper, let saveDirectoryURL else { return }
+        let controller = GVSSaveSwapperViewController(swapper: saveSwapper, saveDirectoryURL: saveDirectoryURL)
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func launchSelected() {

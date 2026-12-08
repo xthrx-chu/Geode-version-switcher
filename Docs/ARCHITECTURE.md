@@ -1,75 +1,57 @@
 # Architecture
 
-## Design
+## Deliverable
 
-GVS is a launcher-side manager with a reusable Swift core and adapter boundary:
+GVS is a dynamic Swift framework: `GVSCore.framework`, built for iOS device arm64 and embedded in the Geode iOS launcher. The old Theos injection package and PreferenceLoader bundle are retired; no .deb or injected dylib is the product.
 
-1. **GVSCore** validates metadata, stores user-provided IPA archives, manages installation records, evaluates compatibility, and isolates profile/backup namespaces.
-2. **Launcher UI** is a UIKit view controller intended to be embedded in the existing Geode iOS Launcher. The standalone package does not replace that launcher.
-3. **LiveContainer adapter** must use the exact supported LiveContainer application/container/launch APIs. It must not reimplement signing, app installation, guest databases, or JIT.
-4. **Native profile tweak** is an optional rootless Theos package for a jailbroken native Geometry Dash installation. It isolates user Documents and Application Support by a profile selected in Settings.
-5. **Native launch adapter** remains host-specific. Profile isolation does not install or select a different executable; the bridge must only launch a build already installed by a supported host.
-6. **Geode loader integration** resolves a loader release compatible with the selected GD build. It must not assume the newest loader supports historical game versions.
+## Independent subsystems
 
-## Current implementation boundary
+### Game Version Swapper
 
-Implemented:
-- IPA ZIP structure and metadata inspection using ZIPFoundation.
-- Bundle identity validation (configurable expected identifier).
-- Mach-O CPU architecture detection for thin and FAT binaries.
-- SHA-256 calculation of the original IPA.
-- Managed copy of the original IPA and JSON registry.
-- Active installation selection.
-- Exact-version compatibility rules with fail-closed unknown status.
-- Per-installation profile directory creation and save snapshot/restore primitives.
-- UIKit import/select/remove screen (iOS-only; excluded from macOS Swift builds).
-- Rootless Theos tweak targeting only `com.robtop.geometryjump`.
-- Settings preference pane for selecting a profile.
-- Profile-scoped redirection for Foundation and C search-path lookups of user Documents and Application Support, with safe fallback to original paths if profile directory creation fails.
-- CI jobs for Swift build/tests and rootless tweak packaging.
+- Inspects user-supplied IPA files without executing them.
+- Stores source IPAs and SHA-256 hashes in GVS Application Support.
+- Tracks versions independently in the GVS registry.
+- Stages a validated `Payload/*.app` bundle in the host-supplied Geode directory's `Applications/` folder.
+- Never overwrites an existing staged app.
+- Version selection and staging do not touch save data.
 
-Not yet implemented or verified:
-- LiveContainer installation/launch calls in the host app.
-- A cross-process native launch bridge connecting the manager UI to the injected tweak.
-- Geode loader download/install/patch pipeline.
-- Mod binary compatibility inference.
-- Cross-version save conversion.
-- A signed host app or IPA.
-- Physical-device verification of profile isolation and switching.
+### Optional Save Swapper
 
-Those omissions are explicit integration/product work, not claims of completed functionality.
+- Separate `GVSSaveSwapper` subsystem and launcher screen.
+- Disabled by default; no automatic calls from version selection or launch.
+- Requires the user to enable the feature and confirm each activation.
+- Stores named save profiles independently from game-version records.
+- Creates a timestamped backup of the current save directory before every activation.
+- Replaces the host-supplied save directory using staging and rollback.
+- Disabling the feature does not modify the current save.
 
-## Data layout
+### Launcher and host adapter
 
-GVS stores data in the host app's Application Support directory:
+The Geode host embeds the framework, supplies URLs inside containers it owns, and implements a launch handler against a supported API. GVS does not guess sandbox paths, invoke undocumented private APIs, alter installation databases, resign apps, or bypass code signing.
+
+## Storage layout
 
 ```text
-GVS/
+GVS Application Support/
   registry.json
   Installations/<uuid>/source.ipa
-  Profiles/<installation-id>/
-  Saves/<installation-id>/
-  Backups/<installation-id>/<timestamp>/
+  save-swapper.json
+  SaveProfiles/<profile-uuid>/
+  SaveSwapBackups/<timestamp-uuid>/
+
+<Geode data directory>/
+  Applications/
+    <game-version>-<installation-uuid>.app/
 ```
 
-The native tweak stores each profile below the existing Geometry Dash container:
+The host supplies the Geode directory URL. If it represents `/geode`, staged bundles are under `/geode/Applications/`.
 
-```text
-Documents/.gvs-profiles/<profile>/Documents/
-Library/Application Support/.gvs-profiles/<profile>/Application Support/
-```
+## Safety invariants
 
-The registry is written atomically. Installation IDs are generated by GVS and are not derived from untrusted filenames. Existing records are never overwritten by importing a duplicate.
-
-## Security invariants
-
-- Inspect archives without extracting arbitrary paths.
-- Reject absolute paths, parent traversal, backslashes, oversized entries, oversized archives, and malformed/missing app metadata.
-- Never execute imported code during import.
-- Preserve the original IPA byte-for-byte.
-- Hash the original archive and verify it before later use.
-- Never mutate an existing installation as part of import.
-- Never claim compatibility without an explicit rule.
-- Keep profile and save paths keyed by installation ID.
-- The tweak filters by the exact Geometry Dash bundle identifier and falls back to the original path on directory-creation failure.
-- Never bypass iOS code signing or provisioning.
+- Imported binaries are never executed during inspection or staging.
+- Archive traversal and symlink entries are rejected.
+- Source IPA hashes are checked before staging.
+- Existing staged applications are never overwritten.
+- Game-version selection never switches save data.
+- Save switching is separate, disabled by default, explicit, backed up and rollback-capable.
+- A framework build does not prove a host launch path or physical-device compatibility.

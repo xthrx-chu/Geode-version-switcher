@@ -84,6 +84,19 @@ public actor GVSVersionManager {
         }
     }
 
+    /// Stages the selected IPA's .app bundle into the Geode host's Applications directory.
+    /// This operation does not read or write game save data.
+    public func stageApplication(for id: UUID, using store: GVSApplicationStore) throws -> URL {
+        guard let installation = registry.installations.first(where: { $0.id == id }) else {
+            throw GVSVersionManagerError.installationNotFound
+        }
+        return try store.stageApplication(
+            from: sourceIPA(for: id),
+            version: installation.gameVersion,
+            installationID: installation.id
+        )
+    }
+
     public func select(_ id: UUID) throws {
         guard registry.installations.contains(where: { $0.id == id }) else {
             throw GVSVersionManagerError.installationNotFound
