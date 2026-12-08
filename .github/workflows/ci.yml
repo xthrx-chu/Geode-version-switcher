@@ -31,7 +31,7 @@ jobs:
           FRAMEWORK="$RUNNER_TEMP/GVS-DerivedData/Build/Products/Release-iphoneos/GVSCore.framework"
           test -d "$FRAMEWORK"
           test -s "$FRAMEWORK/GVSCore"
-          xcrun lipo -verify_arch arm64 "$FRAMEWORK/GVSCore"
+          xcrun lipo "$FRAMEWORK/GVSCore" -verify_arch arm64
           plutil -lint "$FRAMEWORK/Info.plist"
           mkdir -p "$RUNNER_TEMP/gvs-framework"
           ditto "$FRAMEWORK" "$RUNNER_TEMP/gvs-framework/GVSCore.framework"
