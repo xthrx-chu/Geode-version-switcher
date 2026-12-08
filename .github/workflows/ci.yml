@@ -1,11 +1,12 @@
-name: GVS Framework CI
+name: GVS Framework CI and Release
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-test-and-framework:
     name: Build, test and package GVSCore.framework
@@ -35,9 +36,39 @@ jobs:
           plutil -lint "$FRAMEWORK/Info.plist"
           mkdir -p "$RUNNER_TEMP/gvs-framework"
           ditto "$FRAMEWORK" "$RUNNER_TEMP/gvs-framework/GVSCore.framework"
-      - name: Upload framework artifact
+      - name: Upload framework build artifact
         uses: actions/upload-artifact@v4
         with:
           name: GVSCore-framework-iOS-arm64
           path: ${{ runner.temp }}/gvs-framework/GVSCore.framework
           if-no-files-found: error
+          retention-days: 90
+      - name: Package release assets
+        if: github.event_name != 'pull_request'
+        run: |
+          cd "$RUNNER_TEMP/gvs-framework"
+          ditto -c -k --sequesterRsrc --keepParent GVSCore.framework GVSCore-framework-iOS-arm64.zip
+          shasum -a 256 GVSCore-framework-iOS-arm64.zip > GVSCore-framework-iOS-arm64.zip.sha256
+      - name: Upload release package artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GVSCore-release-assets
+          path: |
+            ${{ runner.temp }}/gvs-framework/GVSCore-framework-iOS-arm64.zip
+            ${{ runner.temp }}/gvs-framework/GVSCore-framework-iOS-arm64.zip.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('GVS {0}', github.ref_name) || format('GVS automated build {0}', github.run_number) }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          make_latest: ${{ startsWith(github.ref, 'refs/tags/') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            ${{ runner.temp }}/gvs-framework/GVSCore-framework-iOS-arm64.zip
+            ${{ runner.temp }}/gvs-framework/GVSCore-framework-iOS-arm64.zip.sha256
