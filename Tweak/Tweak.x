@@ -24,23 +24,29 @@ static NSString *GVSActiveProfile(void) {
     return sanitized.length > 0 ? [sanitized substringToIndex:MIN(sanitized.length, 64)] : @"default";
 }
 
-static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
-    if (!baseURL.isFileURL) return baseURL;
+static NSString *GVSProfilePath(NSString *basePath, NSString *leaf, BOOL create) {
+    if (basePath.length == 0 || [basePath containsString:@"/.gvs-profiles/"]) return basePath;
 
-    NSURL *profileURL = [[[baseURL URLByAppendingPathComponent:@".gvs-profiles" isDirectory:YES]
-                          URLByAppendingPathComponent:GVSActiveProfile() isDirectory:YES]
-                         URLByAppendingPathComponent:leaf isDirectory:YES];
+    NSString *profilePath = [[[[basePath stringByAppendingPathComponent:@".gvs-profiles"]
+                              stringByAppendingPathComponent:GVSActiveProfile()]
+                             stringByAppendingPathComponent:leaf] copy];
     if (create) {
         NSError *error = nil;
-        if (![NSFileManager.defaultManager createDirectoryAtURL:profileURL
-                                    withIntermediateDirectories:YES
-                                                     attributes:nil
-                                                          error:&error]) {
-            NSLog(@"[GVSProfileIsolation] Could not create profile directory %@: %@", profileURL, error);
-            return baseURL;
+        if (![NSFileManager.defaultManager createDirectoryAtPath:profilePath
+                                     withIntermediateDirectories:YES
+                                                      attributes:nil
+                                                           error:&error]) {
+            NSLog(@"[GVSProfileIsolation] Could not create profile directory %@: %@", profilePath, error);
+            return basePath;
         }
     }
-    return profileURL;
+    return profilePath;
+}
+
+static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
+    if (!baseURL.isFileURL) return baseURL;
+    NSString *path = GVSProfilePath(baseURL.path, leaf, create);
+    return [NSURL fileURLWithPath:path isDirectory:YES];
 }
 
 %hook NSFileManager
@@ -79,6 +85,26 @@ static NSURL *GVSProfileURL(NSURL *baseURL, NSString *leaf, BOOL create) {
     return redirected;
 }
 
+%end
+
+%hookf(NSArray *, NSSearchPathForDirectoriesInDomains,
+       NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask) {
+    NSArray *originals = %orig;
+    if (!GVSIsTargetProcess() || !(domainMask & NSUserDomainMask) || originals.count == 0) {
+        return originals;
+    }
+
+    NSString *leaf = nil;
+    if (directory == NSDocumentDirectory) leaf = @"Documents";
+    if (directory == NSApplicationSupportDirectory) leaf = @"Application Support";
+    if (!leaf) return originals;
+
+    NSMutableArray *redirected = [NSMutableArray arrayWithCapacity:originals.count];
+    for (NSString *path in originals) {
+        [redirected addObject:GVSProfilePath(path, leaf, YES)];
+    }
+    return redirected;
+}
 %end
 
 %ctor {
