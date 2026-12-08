@@ -28,7 +28,7 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
         view.backgroundColor = .systemBackground
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(title: "Import IPA", style: .done, target: self, action: #selector(importIPA)),
-            UIBarButtonItem(title: "Launch", style: .prominent, target: self, action: #selector(launchSelected))
+            UIBarButtonItem(title: "Launch", style: .plain, target: self, action: #selector(launchSelected))
         ]
         statusLabel.numberOfLines = 0
         statusLabel.font = .preferredFont(forTextStyle: .footnote)
