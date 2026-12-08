@@ -16,7 +16,7 @@ concurrency:
 jobs:
   swift-tests:
     name: Build and test GVSCore
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
 
   tweak-package:
     name: Build rootless iOS profile-isolation tweak
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - name: Check out source
         uses: actions/checkout@v4
