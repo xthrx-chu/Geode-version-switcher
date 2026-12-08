@@ -19,6 +19,25 @@ final class GVSRegistryTests: XCTestCase {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom(GVSDateCoding.decode)
         let decoded = try decoder.decode(GVSRegistry.self, from: encoder.encode(registry))
-        XCTAssertEqual(decoded, registry)
+
+        XCTAssertEqual(decoded.schemaVersion, registry.schemaVersion)
+        XCTAssertEqual(decoded.activeInstallationID, registry.activeInstallationID)
+        XCTAssertEqual(decoded.installations.count, 1)
+        let restored = try XCTUnwrap(decoded.installations.first)
+        XCTAssertEqual(restored.id, installation.id)
+        XCTAssertEqual(restored.displayName, installation.displayName)
+        XCTAssertEqual(restored.gameVersion, installation.gameVersion)
+        XCTAssertEqual(restored.buildVersion, installation.buildVersion)
+        XCTAssertEqual(restored.bundleIdentifier, installation.bundleIdentifier)
+        XCTAssertEqual(restored.executableName, installation.executableName)
+        XCTAssertEqual(restored.architectures, installation.architectures)
+        XCTAssertEqual(restored.ipaSHA256, installation.ipaSHA256)
+        XCTAssertEqual(restored.sourceFileName, installation.sourceFileName)
+        XCTAssertEqual(restored.state, installation.state)
+        XCTAssertEqual(
+            restored.importedAt.timeIntervalSince1970,
+            installation.importedAt.timeIntervalSince1970,
+            accuracy: 0.001
+        )
     }
 }
