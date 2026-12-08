@@ -139,11 +139,33 @@ public actor GVSVersionManager {
     }
 }
 
+enum GVSDateCoding {
+    static func encode(_ date: Date, to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(date.timeIntervalSince1970)
+    }
+
+    static func decode(from decoder: Decoder) throws -> Date {
+        let container = try decoder.singleValueContainer()
+        if let timestamp = try? container.decode(Double.self) {
+            return Date(timeIntervalSince1970: timestamp)
+        }
+        if let value = try? container.decode(String.self) {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = formatter.date(from: value) { return date }
+            formatter.formatOptions = [.withInternetDateTime]
+            if let date = formatter.date(from: value) { return date }
+        }
+        throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid GVS registry date.")
+    }
+}
+
 private extension JSONEncoder {
     static var gvs: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom(GVSDateCoding.encode)
         return encoder
     }
 }
@@ -151,7 +173,7 @@ private extension JSONEncoder {
 private extension JSONDecoder {
     static var gvs: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom(GVSDateCoding.decode)
         return decoder
     }
 }

@@ -15,9 +15,9 @@ final class GVSRegistryTests: XCTestCase {
         )
         let registry = GVSRegistry(installations: [installation], activeInstallationID: installation.id)
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom(GVSDateCoding.encode)
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom(GVSDateCoding.decode)
         let decoded = try decoder.decode(GVSRegistry.self, from: encoder.encode(registry))
         XCTAssertEqual(decoded, registry)
     }
