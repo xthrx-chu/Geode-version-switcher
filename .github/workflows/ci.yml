@@ -36,7 +36,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Install packaging tools
-        run: brew install ldid
+        run: brew install ldid dpkg
       - name: Install Theos
         run: |
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
