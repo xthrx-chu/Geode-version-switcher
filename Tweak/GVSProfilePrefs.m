@@ -20,7 +20,7 @@
         [profile setProperty:@"com.xthrx.gvs" forKey:@"defaults"];
         [profile setProperty:@"default" forKey:@"default"];
         [profile setProperty:@"Letters, numbers, hyphens or underscores" forKey:@"placeholder"];
-        _specifiers = @[profile];
+        _specifiers = [@[profile] mutableCopy];
     }
     return _specifiers;
 }
