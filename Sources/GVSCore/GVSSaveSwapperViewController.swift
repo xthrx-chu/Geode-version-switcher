@@ -28,11 +28,13 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
         view.backgroundColor = .systemBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Create Profile", style: .done, target: self, action: #selector(createProfile))
         enableSwitch.addTarget(self, action: #selector(toggleEnabled), for: .valueChanged)
-        let header = UIStackView(arrangedSubviews: [UILabel(), enableSwitch])
+        let headerTitle = UILabel()
+        headerTitle.text = "Enable save swapping (off by default)"
+        headerTitle.numberOfLines = 2
+        let header = UIStackView(arrangedSubviews: [headerTitle, enableSwitch])
         header.axis = .horizontal
         header.alignment = .center
         header.distribution = .equalSpacing
-        header.arrangedSubviews[0].text = "Enable save swapping (off by default)"
         header.isLayoutMarginsRelativeArrangement = true
         header.layoutMargins = UIEdgeInsets(top: 12, left: 20, bottom: 12, right: 20)
         statusLabel.numberOfLines = 0
