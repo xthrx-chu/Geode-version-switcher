@@ -84,7 +84,6 @@ public struct GVSSaveSwapper: Sendable {
         try settings().profiles.sorted { $0.createdAt < $1.createdAt }
     }
 
-    /// Creates a named profile by copying the currently accessible save directory.
     public func createProfile(named name: String, copyingCurrentSaveFrom saveDirectoryURL: URL) throws -> GVSSaveProfile {
         let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " ._-"))
@@ -154,7 +153,6 @@ public struct GVSSaveSwapper: Sendable {
         }
     }
 
-    /// Exposes a profile's stored copy for read-only preview/export by the host.
     public func profileDirectory(for profileID: UUID) throws -> URL {
         guard try settings().profiles.contains(where: { $0.id == profileID }) else {
             throw GVSSaveSwapperError.profileNotFound
