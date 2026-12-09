@@ -177,6 +177,15 @@
     }
     ((void (*)(id, SEL, id))objc_msgSend)(appInfo, @selector(setDataUUID:), metadata[@"LCDataUUID"]);
     ((void (*)(id, SEL))objc_msgSend)(appInfo, @selector(save));
+    NSDictionary *preparedInfo = [NSDictionary dictionaryWithContentsOfFile:infoPath];
+    NSString *preparedExecutable = preparedInfo[@"CFBundleExecutable"];
+    if (![preparedExecutable isEqualToString:@"GeometryJump"] ||
+        ![NSFileManager.defaultManager fileExistsAtPath:[[application URLByAppendingPathComponent:@"GeometryJump"] path]]) {
+        NSString *message = @"This IPA does not contain the GeometryJump executable required by this Geode fork.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
+    }
 
     void (^finish)(BOOL, NSString *) = ^(BOOL success, NSString *errorMessage) {
         if (!success) {
