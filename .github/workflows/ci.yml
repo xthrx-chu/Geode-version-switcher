@@ -85,6 +85,8 @@ jobs:
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256
+            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa
+            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Package release assets
@@ -97,6 +99,17 @@ jobs:
           cp GVSCore.dylib GVSCore-dylib-iOS-arm64.dylib
           shasum -a 256 GVSCore-dylib-iOS-arm64.zip > GVSCore-dylib-iOS-arm64.zip.sha256
           shasum -a 256 GVSCore-dylib-iOS-arm64.dylib > GVSCore-dylib-iOS-arm64.dylib.sha256
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build Mach-O injection utility
+        run: |
+          git clone --depth 1 https://github.com/hookforge/insert-dylib.git "$RUNNER_TEMP/insert-dylib"
+          cargo build --manifest-path "$RUNNER_TEMP/insert-dylib/Cargo.toml" --release
+      - name: Inject GVS into latest official Geode IPA
+        env:
+          INSERT_DYLIB_BIN: ${{ runner.temp }}/insert-dylib/target/release/insert-dylib
+        run: |
+          bash scripts/inject-official-geode.sh "$RUNNER_TEMP/gvs-framework/GVSCore.framework" "$RUNNER_TEMP/gvs-framework"
       - name: Upload release package artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -113,6 +126,8 @@ jobs:
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256
+            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa
+            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Publish GitHub Release
@@ -136,3 +151,5 @@ jobs:
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256
+            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa
+            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa.sha256
