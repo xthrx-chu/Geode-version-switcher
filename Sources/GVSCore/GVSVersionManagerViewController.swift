@@ -77,7 +77,7 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
             statusLabel.text = installations.isEmpty
                 ? "Import a legally obtained Geometry Dash IPA to add a version."
                 : (launchHandler == nil
-                    ? "Select a version. Launching is unavailable until a platform adapter is configured."
+                    ? "Select a version. This Geode session does not expose the supported sandboxed LiveContainer launch runtime."
                     : "Select a version, then tap Launch.")
             navigationItem.rightBarButtonItems?.last?.isEnabled = launchHandler != nil && activeID != nil
             tableView.reloadData()
@@ -96,7 +96,7 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
             showMessage("No version selected", message: "Import and select a Geometry Dash IPA first.")
             return
         }
-        statusLabel.text = "Staging application in geode/Applications…"
+        statusLabel.text = "Staging application in Documents/Applications…"
         Task {
             do {
                 let url = try await manager.stageApplication(for: activeID, using: applicationStore)
