@@ -4,7 +4,10 @@ import XCTest
 final class GVSAdapterContractTests: XCTestCase {
     func testNativeAdapterRejectsWrongBundleIdentifierBeforeCallingBridge() async throws {
         let bridge = NativeBridgeStub(available: true)
-        let adapter = GVSNativeTweakLaunchAdapter(bridge: bridge)
+        let adapter = GVSNativeTweakLaunchAdapter(
+            bridge: bridge,
+            applicationStore: GVSApplicationStore(geodeDirectoryURL: URL(fileURLWithPath: "/tmp/gvs-test"))
+        )
         let installation = GVSInstallation(
             displayName: "Other app",
             gameVersion: "2.2",
@@ -60,6 +63,6 @@ private actor NativeBridgeStub: GVSNativeRuntimeBridge {
     init(available: Bool) { self.available = available }
 
     func isRuntimeAvailable() async -> Bool { available }
-    func selectPreinstalledGame(bundleIdentifier: String, version: String) async throws {}
+    func selectPreinstalledGame(bundleIdentifier: String, version: String, installationID: UUID) async throws {}
     func launchSelectedGame() async throws { launchCount += 1 }
 }
