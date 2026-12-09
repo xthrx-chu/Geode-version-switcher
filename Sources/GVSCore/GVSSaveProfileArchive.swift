@@ -18,9 +18,7 @@ public enum GVSSaveProfileArchiveError: Error, LocalizedError {
 public extension GVSSaveSwapper {
     func exportProfile(_ profileID: UUID, to destinationURL: URL) throws {
         let directory = try profileDirectory(for: profileID)
-        guard let archive = Archive(url: destinationURL, accessMode: .create) else {
-            throw GVSSaveProfileArchiveError.invalidArchive
-        }
+        let archive = try Archive(url: destinationURL, accessMode: .create)
         for name in ["CCGameManager.dat", "CCLocalLevels.dat"] {
             let file = directory.appendingPathComponent(name)
             let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
@@ -31,9 +29,7 @@ public extension GVSSaveSwapper {
     }
 
     func importProfile(from archiveURL: URL, named name: String) throws -> GVSSaveProfile {
-        guard let archive = Archive(url: archiveURL, accessMode: .read) else {
-            throw GVSSaveProfileArchiveError.invalidArchive
-        }
+        let archive = try Archive(url: archiveURL, accessMode: .read)
         let entries = Array(archive)
         guard entries.count == 2 else { throw GVSSaveProfileArchiveError.invalidContents }
         let expected = Set(["CCGameManager.dat", "CCLocalLevels.dat"])
@@ -43,18 +39,18 @@ public extension GVSSaveSwapper {
             guard entry.type == .file, expected.contains(entry.path), contents[entry.path] == nil else {
                 throw GVSSaveProfileArchiveError.invalidContents
             }
-            guard entry.uncompressedSize <= 128 * 1024 * 1024 else {
+            guard entry.uncompressedSize >= 0, entry.uncompressedSize <= 128 * 1024 * 1024 else {
                 throw GVSSaveProfileArchiveError.fileTooLarge
             }
             total += UInt64(entry.uncompressedSize)
             guard total <= 256 * 1024 * 1024 else { throw GVSSaveProfileArchiveError.fileTooLarge }
             var data = Data()
             var exceededLimit = false
-            try archive.extract(entry) { chunk in
+            try archive.extract(entry, consumer: { chunk in
                 guard data.count <= 128 * 1024 * 1024 - chunk.count else { exceededLimit = true; return }
                 data.append(chunk)
-            }
-            guard !exceededLimit, UInt64(data.count) == UInt64(entry.uncompressedSize) else {
+            })
+            guard !exceededLimit, Int64(data.count) == entry.uncompressedSize else {
                 throw GVSSaveProfileArchiveError.invalidArchive
             }
             contents[entry.path] = data
