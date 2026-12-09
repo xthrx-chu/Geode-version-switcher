@@ -30,7 +30,7 @@ The Geode launcher fork resolves guest application bundles from its Documents/Ap
         2.209-<installation-id>.app/
         2.208-<installation-id>.app/
 
-The tweak copies the existing Geometry Dash LiveContainer metadata to each staged bundle so versions use the existing game data container. Version selection and staging do not switch save data.
+The tweak copies the existing Geometry Dash LiveContainer metadata and runs the fork's LCAppInfo preparation/signing routine before launch so versions use the existing game data container. Version selection and staging do not switch save data.
 
 Launching requires the fork's sandboxed LiveContainer runtime. Direct-install mode is not treated as a supported version-switching route. GVS does not modify iOS installation databases, bypass code signing, or claim that a staged bundle has launched until the host accepts the launch request.
 
