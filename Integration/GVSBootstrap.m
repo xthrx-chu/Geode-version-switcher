@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
-#import "GVSCore-Swift.h"
+#import <objc/message.h>
 
 static char GVSButtonTargetKey;
 static IMP GVSOriginalViewDidLoad;
@@ -13,8 +13,13 @@ static IMP GVSOriginalViewDidAppear;
 
 @implementation GVSInjectedButtonTarget
 - (void)openVersions:(id)sender {
-    if (self.host) {
-        [GVSInjectedEntry presentFrom:self.host];
+    if (!self.host) {
+        return;
+    }
+    Class entry = NSClassFromString(@"GVSInjectedEntry");
+    SEL selector = NSSelectorFromString(@"presentFrom:");
+    if (entry && [entry respondsToSelector:selector]) {
+        ((void (*)(id, SEL, id))objc_msgSend)(entry, selector, self.host);
     }
 }
 @end
