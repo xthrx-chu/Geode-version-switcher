@@ -9,6 +9,17 @@ GVS is a standalone iOS framework and injection package for the official Geode i
 - **Native launch adapter** — uses the official launcher's LiveContainer runtime APIs to select, prepare, sign, and launch a staged version. It fails closed if the expected runtime API is unavailable.
 - **Optional Save Swapper** — a separate profile manager, disabled by default, requiring explicit enablement and confirmation for every activation. It backs up the current save before replacing it.
 
+## Release versioning
+
+Releases use semantic version tags in `MAJOR.MINOR.PATCH` form (`vMAJOR.MINOR.PATCH`).
+
+- The `MAJOR.MINOR` baseline comes from the `Version:` field in `DEBIAN/control` (currently `0.1.0`).
+- Builds from `main` use the GitHub Actions run number as the patch component, producing tags such as `v0.1.123`.
+- A pushed `vMAJOR.MINOR.PATCH` tag is published with that exact version as a stable release.
+- The generated Debian package version matches the release version.
+
+To bump the major or minor version, update the baseline `Version:` in `DEBIAN/control`; the workflow supplies the patch number for main builds.
+
 ## Official Geode IPA build
 
 GitHub Actions downloads the latest stable IPA asset from [geode-sdk/ios-launcher](https://github.com/geode-sdk/ios-launcher/releases/latest) on each non-PR release build. It verifies the official bundle identifier and arm64 executable, embeds `GVSCore.framework`, adds a Mach-O `LC_LOAD_DYLIB` entry to the Geode launcher executable, and changes the app bundle identifier to:
