@@ -123,9 +123,8 @@ public struct GVSSaveSwapper: Sendable {
         let source = profilesURL.appendingPathComponent(profileID.uuidString, isDirectory: true)
         try validateProfileDirectory(source)
 
-        let parent = saveDirectoryURL.deletingLastPathComponent()
-        let staging = parent.appendingPathComponent(".gvs-save-stage-\(UUID().uuidString)", isDirectory: true)
-        let previous = parent.appendingPathComponent(".gvs-save-previous-\(UUID().uuidString)", isDirectory: true)
+        let staging = saveDirectoryURL.appendingPathComponent(".gvs-save-stage-\(UUID().uuidString)", isDirectory: true)
+        let previous = saveDirectoryURL.appendingPathComponent(".gvs-save-previous-\(UUID().uuidString)", isDirectory: true)
         let backup = backupsURL.appendingPathComponent("\(Int(Date().timeIntervalSince1970))-" + UUID().uuidString, isDirectory: true)
 
         do {
