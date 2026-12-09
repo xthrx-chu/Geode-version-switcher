@@ -67,7 +67,6 @@ otool -L "$EXECUTABLE" | grep -F "$LOAD_PATH"
 
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $NEW_BUNDLE_ID" "$INFO_PLIST"
 rm -rf "$APP/_CodeSignature"
-rm -f "$APP/embedded.mobileprovision"
 
 ACTUAL_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO_PLIST")"
 test "$ACTUAL_BUNDLE_ID" = "$NEW_BUNDLE_ID"
