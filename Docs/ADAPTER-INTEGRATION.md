@@ -11,8 +11,9 @@ The standalone tweak:
 3. Uses the launcher's Documents directory as the root for Applications/.
 4. Stages the selected IPA's validated .app bundle into Documents/Applications/.
 5. Copies the installed Geometry Dash LCAppInfo.plist metadata to the staged bundle.
-6. Sets the launcher's selected application and existing container preferences.
-7. Calls the launcher's existing LCUtils.launchToGuestApp() route.
+6. Runs the fork's LCAppInfo executable preparation and existing signing flow.
+7. Sets the launcher's selected application and existing container preferences.
+8. Calls the launcher's existing LCUtils.launchToGuestApp() route.
 
 The launch route is enabled only when the sandboxed LiveContainer runtime is present. Direct-install mode is not treated as a supported alternate-version launch route.
 
