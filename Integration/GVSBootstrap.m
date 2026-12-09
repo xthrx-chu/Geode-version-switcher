@@ -2,113 +2,59 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 
-static char GVSButtonTargetKey;
-static IMP GVSOriginalViewDidLoad;
-static IMP GVSOriginalViewDidAppear;
+static IMP GVSOriginalSettingsNumberOfRows;
+static IMP GVSOriginalSettingsCellForRow;
+static IMP GVSOriginalSettingsDidSelect;
+static IMP GVSOriginalShowSettings;
 
-@interface GVSInjectedButtonTarget : NSObject
-@property(nonatomic, weak) UIViewController *host;
-- (void)openVersions:(id)sender;
-@end
-
-@implementation GVSInjectedButtonTarget
-- (void)openVersions:(id)sender {
-    if (!self.host) {
-        return;
+static NSInteger GVSOriginalRowsForSection(id host, UITableView *tableView, NSInteger section) {
+    if (!GVSOriginalSettingsNumberOfRows) {
+        return 0;
     }
+    return ((NSInteger (*)(id, SEL, id, NSInteger))GVSOriginalSettingsNumberOfRows)(
+        host,
+        @selector(tableView:numberOfRowsInSection:),
+        tableView,
+        section
+    );
+}
+
+static void GVSOpenVersionSwitcher(UIViewController *host) {
     Class entry = NSClassFromString(@"GVSInjectedEntry");
     SEL selector = NSSelectorFromString(@"presentFrom:");
     if (entry && [entry respondsToSelector:selector]) {
-        ((void (*)(id, SEL, id))objc_msgSend)(entry, selector, self.host);
+        ((void (*)(id, SEL, id))objc_msgSend)(entry, selector, host);
     }
 }
-@end
 
-static void GVSAddButton(UIViewController *host) {
-    Class rootClass = NSClassFromString(@"RootViewController");
-    if (!rootClass || ![host isKindOfClass:rootClass]) {
+static NSInteger GVSSettingsNumberOfRows(id self, SEL command, UITableView *tableView, NSInteger section) {
+    NSInteger rows = ((NSInteger (*)(id, SEL, id, NSInteger))GVSOriginalSettingsNumberOfRows)(
+        self, command, tableView, section
+    );
+    return section == 4 ? rows + 1 : rows;
+}
+
+static UITableViewCell *GVSSettingsCellForRow(id self, SEL command, UITableView *tableView, NSIndexPath *indexPath) {
+    NSInteger advancedRows = GVSOriginalRowsForSection(self, tableView, 4);
+    if (indexPath.section == 4 && indexPath.row == advancedRows) {
+        UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+        cell.textLabel.text = @"Geode Version Switcher";
+        cell.detailTextLabel.text = @"Manage game versions and save profiles";
+        cell.imageView.image = [UIImage systemImageNamed:@"arrow.triangle.2.circlepath"];
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        return cell;
+    }
+    return ((id (*)(id, SEL, id, id))GVSOriginalSettingsCellForRow)(self, command, tableView, indexPath);
+}
+
+static void GVSSettingsDidSelectRow(id self, SEL command, UITableView *tableView, NSIndexPath *indexPath) {
+    NSInteger advancedRows = GVSOriginalRowsForSection(self, tableView, 4);
+    if (indexPath.section == 4 && indexPath.row == advancedRows) {
+        [tableView deselectRowAtIndexPath:indexPath animated:YES];
+        GVSOpenVersionSwitcher((UIViewController *)self);
         return;
     }
-    for (UIView *subview in host.view.subviews) {
-        if ([subview.accessibilityIdentifier isEqualToString:@"com.xthrx.gvs.launcher-button"]) {
-            return;
-        }
-    }
-    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.translatesAutoresizingMaskIntoConstraints = NO;
-    button.accessibilityIdentifier = @"com.xthrx.gvs.launcher-button";
-    button.backgroundColor = UIColor.secondarySystemBackgroundColor;
-    button.layer.cornerRadius = 12.0;
-    button.layer.borderWidth = 1.0;
-    button.layer.borderColor = UIColor.separatorColor.CGColor;
-    button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    [button setTitle:@"GD Versions" forState:UIControlStateNormal];
-    [button setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
-    GVSInjectedButtonTarget *target = objc_getAssociatedObject(host, &GVSButtonTargetKey);
-    if (!target) {
-        target = [GVSInjectedButtonTarget new];
-        objc_setAssociatedObject(host, &GVSButtonTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    target.host = host;
-    [button addTarget:target action:@selector(openVersions:) forControlEvents:UIControlEventTouchUpInside];
-    [host.view addSubview:button];
-    [NSLayoutConstraint activateConstraints:@[
-        [button.leadingAnchor constraintEqualToAnchor:host.view.safeAreaLayoutGuide.leadingAnchor constant:16.0],
-        [button.topAnchor constraintEqualToAnchor:host.view.safeAreaLayoutGuide.topAnchor constant:12.0],
-        [button.heightAnchor constraintEqualToConstant:42.0],
-        [button.widthAnchor constraintGreaterThanOrEqualToConstant:112.0]
-    ]];
-}
-
-static void GVSVisitController(UIViewController *controller, Class rootClass) {
-    if (!controller) {
-        return;
-    }
-    if ([controller isKindOfClass:rootClass]) {
-        GVSAddButton(controller);
-    }
-    if (controller.presentedViewController) {
-        GVSVisitController(controller.presentedViewController, rootClass);
-    }
-    if (controller.navigationController.visibleViewController &&
-        controller.navigationController.visibleViewController != controller) {
-        GVSVisitController(controller.navigationController.visibleViewController, rootClass);
-    }
-    if (controller.tabBarController.selectedViewController &&
-        controller.tabBarController.selectedViewController != controller) {
-        GVSVisitController(controller.tabBarController.selectedViewController, rootClass);
-    }
-    for (UIViewController *child in controller.childViewControllers) {
-        GVSVisitController(child, rootClass);
-    }
-}
-
-static void GVSAttachToVisibleRootController(void) {
-    Class rootClass = NSClassFromString(@"RootViewController");
-    if (!rootClass) {
-        return;
-    }
-    for (UIWindow *window in UIApplication.sharedApplication.windows) {
-        GVSVisitController(window.rootViewController, rootClass);
-    }
-}
-
-static void GVSViewDidLoad(id self, SEL command) {
-    if (GVSOriginalViewDidLoad) {
-        ((void (*)(id, SEL))GVSOriginalViewDidLoad)(self, command);
-    }
-    dispatch_async(dispatch_get_main_queue(), ^{
-        GVSAddButton((UIViewController *)self);
-    });
-}
-
-static void GVSViewDidAppear(id self, SEL command, BOOL animated) {
-    if (GVSOriginalViewDidAppear) {
-        ((void (*)(id, SEL, BOOL))GVSOriginalViewDidAppear)(self, command, animated);
-    }
-    dispatch_async(dispatch_get_main_queue(), ^{
-        GVSAddButton((UIViewController *)self);
-    });
+    ((void (*)(id, SEL, id, id))GVSOriginalSettingsDidSelect)(self, command, tableView, indexPath);
 }
 
 static void GVSInstallMethodHook(Class target, SEL selector, IMP replacement, IMP *original) {
@@ -116,35 +62,63 @@ static void GVSInstallMethodHook(Class target, SEL selector, IMP replacement, IM
     if (!method || method_getImplementation(method) == replacement) {
         return;
     }
-    const char *types = method_getTypeEncoding(method);
-    IMP previous = method_getImplementation(method);
-    if (class_addMethod(target, selector, replacement, types)) {
-        *original = previous;
-    } else {
-        *original = method_setImplementation(method, replacement);
+    *original = method_setImplementation(method, replacement);
+}
+
+static void GVSInstallSettingsHooks(void) {
+    Class settingsClass = NSClassFromString(@"SettingsVC");
+    if (!settingsClass) {
+        return;
+    }
+    GVSInstallMethodHook(
+        settingsClass,
+        @selector(tableView:numberOfRowsInSection:),
+        (IMP)GVSSettingsNumberOfRows,
+        &GVSOriginalSettingsNumberOfRows
+    );
+    GVSInstallMethodHook(
+        settingsClass,
+        @selector(tableView:cellForRowAtIndexPath:),
+        (IMP)GVSSettingsCellForRow,
+        &GVSOriginalSettingsCellForRow
+    );
+    GVSInstallMethodHook(
+        settingsClass,
+        @selector(tableView:didSelectRowAtIndexPath:),
+        (IMP)GVSSettingsDidSelectRow,
+        &GVSOriginalSettingsDidSelect
+    );
+}
+
+static void GVSShowSettings(id self, SEL command) {
+    GVSInstallSettingsHooks();
+    if (GVSOriginalShowSettings) {
+        ((void (*)(id, SEL))GVSOriginalShowSettings)(self, command);
     }
 }
 
 static void GVSInstallLauncherHook(void) {
     Class rootClass = NSClassFromString(@"RootViewController");
-    if (!rootClass) {
-        return;
+    if (rootClass) {
+        GVSInstallMethodHook(
+            rootClass,
+            @selector(showSettings),
+            (IMP)GVSShowSettings,
+            &GVSOriginalShowSettings
+        );
     }
-    GVSInstallMethodHook(rootClass, @selector(viewDidLoad), (IMP)GVSViewDidLoad, &GVSOriginalViewDidLoad);
-    GVSInstallMethodHook(rootClass, @selector(viewDidAppear:), (IMP)GVSViewDidAppear, &GVSOriginalViewDidAppear);
+    GVSInstallSettingsHooks();
 }
 
 __attribute__((constructor))
 static void GVSBootstrap(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         GVSInstallLauncherHook();
-        GVSAttachToVisibleRootController();
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
                                                           object:nil
                                                            queue:NSOperationQueue.mainQueue
                                                       usingBlock:^(NSNotification *notification) {
             GVSInstallLauncherHook();
-            GVSAttachToVisibleRootController();
         }];
     });
 }

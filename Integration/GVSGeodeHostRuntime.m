@@ -83,41 +83,13 @@
     if (![dataRoot isKindOfClass:NSURL.class]) {
         return nil;
     }
-    NSArray<NSString *> *candidates = @[
-        @"",
-        @"Documents",
-        @"Library/Application Support/GeometryDash"
-    ];
-    NSSet<NSString *> *allowed = [NSSet setWithArray:@[
-        @"CCGameManager.dat", @"CCLocalLevels.dat",
-        @"CCGameManager.dat.bak", @"CCLocalLevels.dat.bak"
-    ]];
-    for (NSString *relativePath in candidates) {
-        NSURL *candidate = [dataRoot URLByAppendingPathComponent:relativePath isDirectory:YES];
-        NSArray<NSString *> *contents = [NSFileManager.defaultManager contentsOfDirectoryAtPath:candidate.path error:nil];
-        NSSet<NSString *> *names = [NSSet setWithArray:contents ?: @[]];
-        BOOL containsOnlySaveFiles = YES;
-        for (NSString *name in names) {
-            if (![allowed containsObject:name]) {
-                containsOnlySaveFiles = NO;
-                break;
-            }
-        }
-        if (![names containsObject:@"CCGameManager.dat"] ||
-            ![names containsObject:@"CCLocalLevels.dat"] ||
-            !containsOnlySaveFiles) {
-            continue;
-        }
-        NSString *managerPath = [candidate URLByAppendingPathComponent:@"CCGameManager.dat"].path;
-        NSString *levelsPath = [candidate URLByAppendingPathComponent:@"CCLocalLevels.dat"].path;
-        NSDictionary *managerAttributes = [NSFileManager.defaultManager attributesOfItemAtPath:managerPath error:nil];
-        NSDictionary *levelsAttributes = [NSFileManager.defaultManager attributesOfItemAtPath:levelsPath error:nil];
-        if ([managerAttributes[NSFileType] isEqual:NSFileTypeRegular] &&
-            [levelsAttributes[NSFileType] isEqual:NSFileTypeRegular]) {
-            return candidate;
-        }
+    Class locator = NSClassFromString(@"GVSSaveDirectoryLocator");
+    SEL selector = NSSelectorFromString(@"locateInDataRoot:");
+    if (!locator || ![locator respondsToSelector:selector]) {
+        return nil;
     }
-    return nil;
+    id result = ((id (*)(id, SEL, id))objc_msgSend)(locator, selector, dataRoot);
+    return [result isKindOfClass:NSURL.class] ? result : nil;
 }
 
 - (void)prepareVersion:(NSString *)folderName completion:(void (^)(BOOL, NSString *))completion {
