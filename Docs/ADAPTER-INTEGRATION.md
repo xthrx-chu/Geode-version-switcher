@@ -28,7 +28,7 @@ The tweak only passes a save directory to GVSSaveSwapper if it can identify the 
 
 ## Injection packages
 
-- ElleKit package: GVSCore-tweak-iOS-arm64.deb.
+- Rootless ElleKit package: GVSCore-tweak-iOS-arm64.deb.
 - Manual injection: GVSCore.dylib with GVSCore.plist, filtered to com.geode.launcher.
 
 ## Verification requirements
