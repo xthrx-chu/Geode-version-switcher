@@ -23,7 +23,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 RELEASE_JSON="$WORK_DIR/release.json"
 curl --fail --silent --show-error --location "$RELEASE_API" -o "$RELEASE_JSON"
 RELEASE_TAG="$(jq -er '.tag_name' "$RELEASE_JSON")"
-IPA_URL="$(jq -er '[.assets[] | select(.name | endswith(".ipa"))][0].browser_download_url' "$RELEASE_JSON")"
+IPA_URL="$(jq -r '[.assets[] | select(.name | endswith(".ipa"))][0].browser_download_url // empty' "$RELEASE_JSON")"
 if [[ -z "$IPA_URL" || "$IPA_URL" == "null" ]]; then
   echo "The latest stable official Geode release ($RELEASE_TAG) has no IPA asset." >&2
   exit 1
