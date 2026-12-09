@@ -28,7 +28,7 @@ Launching requires the fork's sandboxed LiveContainer runtime classes: RootViewC
 
 If the required runtime is unavailable, GVS still allows IPA inspection and staging but disables launching. Direct-install mode is not treated as a supported version-switching route.
 
-Save Swapper remains independent and disabled by default. The injected UI exposes it only when the host provides a dedicated save directory containing the expected Geometry Dash save files without unrelated files. If that safe directory cannot be resolved, Save Swapper remains available through the framework API for a host that can supply the exact directory.
+Save Swapper remains independent and disabled by default. The injected UI exposes it when the host can identify both expected Geometry Dash save files. Profile creation and activation touch only CCGameManager.dat and CCLocalLevels.dat, preserve unrelated files, and back up both saves before replacement.
 
 ## Repository boundary
 
