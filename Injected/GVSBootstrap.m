@@ -48,19 +48,36 @@ static void GVSAddButton(UIViewController *host) {
     objc_setAssociatedObject(host, &GVSButtonTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+static void GVSVisitController(UIViewController *controller, Class rootClass) {
+    if (!controller) {
+        return;
+    }
+    if ([controller isKindOfClass:rootClass]) {
+        GVSAddButton(controller);
+    }
+    if (controller.presentedViewController) {
+        GVSVisitController(controller.presentedViewController, rootClass);
+    }
+    if (controller.navigationController.visibleViewController &&
+        controller.navigationController.visibleViewController != controller) {
+        GVSVisitController(controller.navigationController.visibleViewController, rootClass);
+    }
+    if (controller.tabBarController.selectedViewController &&
+        controller.tabBarController.selectedViewController != controller) {
+        GVSVisitController(controller.tabBarController.selectedViewController, rootClass);
+    }
+    for (UIViewController *child in controller.childViewControllers) {
+        GVSVisitController(child, rootClass);
+    }
+}
+
 static void GVSAttachToVisibleRootController(void) {
     Class rootClass = NSClassFromString(@"RootViewController");
     if (!rootClass) {
         return;
     }
     for (UIWindow *window in UIApplication.sharedApplication.windows) {
-        UIViewController *controller = window.rootViewController;
-        while (controller) {
-            if ([controller isKindOfClass:rootClass]) {
-                GVSAddButton(controller);
-            }
-            controller = controller.presentedViewController;
-        }
+        GVSVisitController(window.rootViewController, rootClass);
     }
 }
 
@@ -82,19 +99,27 @@ static void GVSViewDidAppear(id self, SEL command, BOOL animated) {
     });
 }
 
+static void GVSInstallMethodHook(Class target, SEL selector, IMP replacement, IMP *original) {
+    Method method = class_getInstanceMethod(target, selector);
+    if (!method || method_getImplementation(method) == replacement) {
+        return;
+    }
+    const char *types = method_getTypeEncoding(method);
+    IMP previous = method_getImplementation(method);
+    if (class_addMethod(target, selector, replacement, types)) {
+        *original = previous;
+    } else {
+        *original = method_setImplementation(method, replacement);
+    }
+}
+
 static void GVSInstallLauncherHook(void) {
     Class rootClass = NSClassFromString(@"RootViewController");
     if (!rootClass) {
         return;
     }
-    Method loadMethod = class_getInstanceMethod(rootClass, @selector(viewDidLoad));
-    if (loadMethod && method_getImplementation(loadMethod) != (IMP)GVSViewDidLoad) {
-        GVSOriginalViewDidLoad = method_setImplementation(loadMethod, (IMP)GVSViewDidLoad);
-    }
-    Method appearMethod = class_getInstanceMethod(rootClass, @selector(viewDidAppear:));
-    if (appearMethod && method_getImplementation(appearMethod) != (IMP)GVSViewDidAppear) {
-        GVSOriginalViewDidAppear = method_setImplementation(appearMethod, (IMP)GVSViewDidAppear);
-    }
+    GVSInstallMethodHook(rootClass, @selector(viewDidLoad), (IMP)GVSViewDidLoad, &GVSOriginalViewDidLoad);
+    GVSInstallMethodHook(rootClass, @selector(viewDidAppear:), (IMP)GVSViewDidAppear, &GVSOriginalViewDidAppear);
 }
 
 __attribute__((constructor))
