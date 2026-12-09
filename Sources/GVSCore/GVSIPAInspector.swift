@@ -5,7 +5,7 @@ import ZIPFoundation
 public enum GVSIPAInspectionError: Error, LocalizedError {
     case unreadableArchive, archiveTooLarge, tooManyEntries, unsafeEntry(String)
     case missingApplication, invalidInfoPlist, wrongBundleIdentifier(String)
-    case missingExecutable, executableTooLarge, unsupportedMachO
+    case missingExecutable, executableTooLarge, unsupportedMachO, unsupportedArchitecture
 
     public var errorDescription: String? {
         switch self {
@@ -19,6 +19,7 @@ public enum GVSIPAInspectionError: Error, LocalizedError {
         case .missingExecutable: return "The application executable is missing."
         case .executableTooLarge: return "The executable exceeds the inspection size limit."
         case .unsupportedMachO: return "The executable has an unsupported or unrecognised Mach-O header."
+        case .unsupportedArchitecture: return "The IPA does not contain an iOS arm64 executable."
         }
     }
 }
@@ -92,7 +93,11 @@ public struct GVSIPAInspector {
               let gameVersion = plist["CFBundleShortVersionString"] as? String,
               !gameVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let executable = plist["CFBundleExecutable"] as? String,
-              !executable.isEmpty else {
+              !executable.isEmpty,
+              !executable.contains("/"),
+              !executable.contains("\\"),
+              executable != ".",
+              executable != ".." else {
             throw GVSIPAInspectionError.invalidInfoPlist
         }
         guard bundleID == expectedBundleIdentifier else {
@@ -108,6 +113,7 @@ public struct GVSIPAInspector {
         }
         let executableData = try extractData(from: executableEntry, archive: archive, limit: Int(maximumExecutableBytes))
         let architectures = try Self.machOArchitectures(executableData)
+        guard architectures.contains("arm64") else { throw GVSIPAInspectionError.unsupportedArchitecture }
         let digest = SHA256.hash(data: try Data(contentsOf: url, options: [.mappedIfSafe]))
             .map { String(format: "%02x", $0) }.joined()
 
