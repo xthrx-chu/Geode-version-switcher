@@ -35,7 +35,7 @@ public struct GVSNativeTweakLaunchAdapter: GVSLaunchAdapter {
         try await bridge.launchSelectedGame()
     }
 
-    private func validateStagedApplication(at url: URL, installation: GVSInstallation) throws {
+    private static func validateStagedApplication(at url: URL, installation: GVSInstallation) throws {
         guard let data = try? Data(contentsOf: url.appendingPathComponent("Info.plist")),
               let info = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
               info["CFBundleIdentifier"] as? String == installation.bundleIdentifier,
