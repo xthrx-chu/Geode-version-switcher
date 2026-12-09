@@ -134,7 +134,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         alert.addAction(UIAlertAction(title: "Create", style: .default) { [weak self, weak alert] _ in
             guard let self, let name = alert?.textFields?.first?.text else { return }
-            do { _ = try self.swapper.createProfile(named: name, copyingCurrentSaveFrom: self.saveDirectoryURL); self.reload() }
+            do { _ = try self.swapper.createProfile(named: name, copyingCurrentSaveFrom: saveDirectoryURL); self.reload() }
             catch { self.showError(error) }
         })
         present(alert, animated: true)
@@ -177,7 +177,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
             alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
             alert.addAction(UIAlertAction(title: "Back Up and Switch", style: .destructive) { [weak self] _ in
                 guard let self else { return }
-                do { try self.swapper.activateProfile(profile.id, at: self.saveDirectoryURL); self.reload() }
+                do { try self.swapper.activateProfile(profile.id, at: saveDirectoryURL); self.reload() }
                 catch { self.showError(error) }
             })
             present(alert, animated: true)
@@ -188,7 +188,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
             alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
             alert.addAction(UIAlertAction(title: "Back Up and Restore", style: .destructive) { [weak self] _ in
                 guard let self else { return }
-                do { try self.swapper.restoreBackup(backup.id, at: self.saveDirectoryURL); self.reload() }
+                do { try self.swapper.restoreBackup(backup.id, at: saveDirectoryURL); self.reload() }
                 catch { self.showError(error) }
             })
             present(alert, animated: true)
