@@ -12,7 +12,7 @@ public protocol GVSLiveContainerBridge: Sendable {
 /// This bridge selects an already-installed game; it cannot install or re-sign IPAs.
 public protocol GVSNativeRuntimeBridge: Sendable {
     func isRuntimeAvailable() async -> Bool
-    func selectPreinstalledGame(bundleIdentifier: String, version: String) async throws
+    func selectPreinstalledGame(bundleIdentifier: String, version: String, installationID: UUID) async throws
     func launchSelectedGame() async throws
 }
 
@@ -22,6 +22,7 @@ public enum GVSAdapterError: Error, LocalizedError {
     case hostRuntimeUnavailable
     case nativeRuntimeUnavailable
     case unsupportedBundleIdentifier(String)
+    case hostRuntimeError(String)
 
     public var errorDescription: String? {
         switch self {
@@ -30,6 +31,7 @@ public enum GVSAdapterError: Error, LocalizedError {
         case .hostRuntimeUnavailable: return "The LiveContainer bridge is unavailable in this build."
         case .nativeRuntimeUnavailable: return "The native tweak runtime is not installed in this process."
         case .unsupportedBundleIdentifier(let value): return "Unsupported game bundle identifier: \(value)"
+        case .hostRuntimeError(let message): return message
         }
     }
 }
