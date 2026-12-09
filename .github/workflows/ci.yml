@@ -1,4 +1,4 @@
-name: GVS Framework CI and Release
+name: Build and Release
 on:
   push:
     branches: [main]
