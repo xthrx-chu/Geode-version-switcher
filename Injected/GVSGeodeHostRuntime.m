@@ -46,15 +46,18 @@
 }
 
 - (NSURL *)documentsDirectoryURL {
+    NSURL *hostDocuments = [self callClass:@"LCPath" selector:@selector(docPath)];
+    if ([hostDocuments isKindOfClass:NSURL.class]) {
+        return hostDocuments;
+    }
     return [[NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask] lastObject];
 }
 
 - (NSNumber *)isRuntimeAvailable {
-    BOOL launcher = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.geode.launcher"];
-    BOOL classes = NSClassFromString(@"Utils") && NSClassFromString(@"LCUtils") &&
-        NSClassFromString(@"LCPath") && NSClassFromString(@"LCAppInfo");
+    BOOL classes = NSClassFromString(@"RootViewController") && NSClassFromString(@"Utils") &&
+        NSClassFromString(@"LCUtils") && NSClassFromString(@"LCPath") && NSClassFromString(@"LCAppInfo");
     BOOL sandboxed = classes && [self callClassBool:@"Utils" selector:@selector(isSandboxed)];
-    return @(launcher && classes && sandboxed);
+    return @(classes && sandboxed);
 }
 
 - (NSURL *)saveDirectoryURL {
