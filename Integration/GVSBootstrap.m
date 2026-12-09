@@ -21,9 +21,13 @@ static IMP GVSOriginalViewDidAppear;
 
 static void GVSAddButton(UIViewController *host) {
     Class rootClass = NSClassFromString(@"RootViewController");
-    if (!rootClass || ![host isKindOfClass:rootClass] ||
-        objc_getAssociatedObject(host, &GVSButtonTargetKey)) {
+    if (!rootClass || ![host isKindOfClass:rootClass]) {
         return;
+    }
+    for (UIView *subview in host.view.subviews) {
+        if ([subview.accessibilityIdentifier isEqualToString:@"com.xthrx.gvs.launcher-button"]) {
+            return;
+        }
     }
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.translatesAutoresizingMaskIntoConstraints = NO;
@@ -35,7 +39,11 @@ static void GVSAddButton(UIViewController *host) {
     button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     [button setTitle:@"GD Versions" forState:UIControlStateNormal];
     [button setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
-    GVSInjectedButtonTarget *target = [GVSInjectedButtonTarget new];
+    GVSInjectedButtonTarget *target = objc_getAssociatedObject(host, &GVSButtonTargetKey);
+    if (!target) {
+        target = [GVSInjectedButtonTarget new];
+        objc_setAssociatedObject(host, &GVSButtonTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     target.host = host;
     [button addTarget:target action:@selector(openVersions:) forControlEvents:UIControlEventTouchUpInside];
     [host.view addSubview:button];
@@ -45,7 +53,6 @@ static void GVSAddButton(UIViewController *host) {
         [button.heightAnchor constraintEqualToConstant:42.0],
         [button.widthAnchor constraintGreaterThanOrEqualToConstant:112.0]
     ]];
-    objc_setAssociatedObject(host, &GVSButtonTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 static void GVSVisitController(UIViewController *controller, Class rootClass) {
