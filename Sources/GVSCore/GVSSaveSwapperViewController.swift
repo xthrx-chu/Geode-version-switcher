@@ -67,7 +67,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
                 profiles = try swapper.profiles()
                 enableSwitch.isOn = settings.isEnabled
                 statusLabel.text = settings.isEnabled
-                    ? "Enabled. Close Geometry Dash before switching. Only the two save files are replaced; unrelated files are preserved and the current saves are backed up."
+                    ? "Enabled. Close Geometry Dash before creating or switching profiles. Only the two save files are replaced; unrelated files are preserved and the current saves are backed up."
                     : "Disabled. Game-version switching never changes saves. Enable this separate feature to use save profiles."
                 tableView.reloadData()
             } catch { statusLabel.text = error.localizedDescription }
@@ -80,7 +80,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
     }
 
     @objc private func createProfile() {
-        let alert = UIAlertController(title: "Create Save Profile", message: "Copies only CCGameManager.dat and CCLocalLevels.dat into a new profile. Other files remain untouched.", preferredStyle: .alert)
+        let alert = UIAlertController(title: "Create Save Profile", message: "Close Geometry Dash first. Copies only CCGameManager.dat and CCLocalLevels.dat into a new profile. Other files remain untouched.", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Profile name"; $0.autocapitalizationType = .words }
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         alert.addAction(UIAlertAction(title: "Create", style: .default) { [weak self, weak alert] _ in
