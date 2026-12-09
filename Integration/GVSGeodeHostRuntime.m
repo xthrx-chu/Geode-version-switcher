@@ -68,6 +68,7 @@
         return nil;
     }
     NSArray<NSString *> *candidates = @[
+        @"",
         @"Documents",
         @"Library/Application Support/GeometryDash"
     ];
