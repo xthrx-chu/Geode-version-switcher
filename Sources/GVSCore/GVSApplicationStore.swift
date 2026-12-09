@@ -3,7 +3,7 @@ import ZIPFoundation
 
 public enum GVSApplicationStoreError: Error, LocalizedError {
     case unreadableArchive, applicationNotFound, unsafeArchiveEntry(String)
-    case unsupportedEntryType(String), destinationAlreadyExists
+    case unsupportedEntryType(String), destinationAlreadyExists, invalidExistingApplication
 
     public var errorDescription: String? {
         switch self {
@@ -12,6 +12,7 @@ public enum GVSApplicationStoreError: Error, LocalizedError {
         case .unsafeArchiveEntry(let path): return "Unsafe archive path: \(path)"
         case .unsupportedEntryType(let path): return "Unsupported archive entry: \(path)"
         case .destinationAlreadyExists: return "This versioned .app bundle already exists; it will not be overwritten."
+        case .invalidExistingApplication: return "The existing versioned .app bundle is incomplete or does not match its registered version."
         }
     }
 }
