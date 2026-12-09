@@ -1,14 +1,14 @@
 import Foundation
 
-/// Adapter for a native Geode/iOS tweak running inside an already-installed,
-/// supported host. iOS app bundles are signed and sandboxed: this adapter
-/// intentionally does not patch, replace, re-sign, or install an IPA.
+/// Native launcher adapter used by the standalone Geode launcher tweak.
 public struct GVSNativeTweakLaunchAdapter: GVSLaunchAdapter {
     public let identifier = "native-tweak"
     private let bridge: any GVSNativeRuntimeBridge
+    private let applicationStore: GVSApplicationStore
 
-    public init(bridge: any GVSNativeRuntimeBridge) {
+    public init(bridge: any GVSNativeRuntimeBridge, applicationStore: GVSApplicationStore) {
         self.bridge = bridge
+        self.applicationStore = applicationStore
     }
 
     public func prepareAndLaunch(_ installation: GVSInstallation, sourceIPA: URL) async throws {
@@ -18,9 +18,15 @@ public struct GVSNativeTweakLaunchAdapter: GVSLaunchAdapter {
         guard await bridge.isRuntimeAvailable() else {
             throw GVSAdapterError.nativeRuntimeUnavailable
         }
+        _ = try applicationStore.stageApplication(
+            from: sourceIPA,
+            version: installation.gameVersion,
+            installationID: installation.id
+        )
         try await bridge.selectPreinstalledGame(
             bundleIdentifier: installation.bundleIdentifier,
-            version: installation.gameVersion
+            version: installation.gameVersion,
+            installationID: installation.id
         )
         try await bridge.launchSelectedGame()
     }
