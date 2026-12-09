@@ -214,9 +214,8 @@
         self.lastErrorMessage = @"Geode launcher preferences are unavailable.";
         return @NO;
     }
-    NSString *container = [preferences stringForKey:@"selectedContainer"];
     [preferences setObject:folderName forKey:@"selected"];
-    [preferences setObject:container.length > 0 ? container : @"GeometryDash" forKey:@"selectedContainer"];
+    [preferences setObject:@"GeometryDash" forKey:@"selectedContainer"];
     [preferences synchronize];
     self.selectedFolder = folderName;
     return @YES;
