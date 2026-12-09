@@ -1,6 +1,29 @@
 import Foundation
 import ObjectiveC.runtime
 
+public struct GVSNativeTweakLaunchAdapter: GVSLaunchAdapter {
+    public let identifier = "native-tweak"
+    private let bridge: any GVSNativeRuntimeBridge
+
+    public init(bridge: any GVSNativeRuntimeBridge) {
+        self.bridge = bridge
+    }
+
+    public func prepareAndLaunch(_ installation: GVSInstallation, sourceIPA: URL) async throws {
+        guard installation.bundleIdentifier == "com.robtop.geometryjump" else {
+            throw GVSAdapterError.unsupportedBundleIdentifier(installation.bundleIdentifier)
+        }
+        guard await bridge.isRuntimeAvailable() else {
+            throw GVSAdapterError.nativeRuntimeUnavailable
+        }
+        try await bridge.selectPreinstalledGame(
+            bundleIdentifier: installation.bundleIdentifier,
+            version: installation.gameVersion
+        )
+        try await bridge.launchSelectedGame()
+    }
+}
+
 public enum GVSGeodeLauncherError: Error, LocalizedError {
     case unsupportedHost
     case hostAPIUnavailable(String)
