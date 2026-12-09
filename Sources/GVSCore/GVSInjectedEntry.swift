@@ -19,8 +19,13 @@ private final class GVSGeodeRuntimeBridge: GVSNativeRuntimeBridge, @unchecked Se
         object("saveDirectoryURL") as? URL
     }
 
+    @MainActor
+    func isRuntimeAvailableNow() -> Bool {
+        number("isRuntimeAvailable")?.boolValue ?? false
+    }
+
     func isRuntimeAvailable() async -> Bool {
-        await MainActor.run { number("isRuntimeAvailable")?.boolValue ?? false }
+        await MainActor.run { isRuntimeAvailableNow() }
     }
 
     func selectPreinstalledGame(bundleIdentifier: String, version: String, installationID: UUID) async throws {
@@ -81,7 +86,8 @@ public final class GVSInjectedEntry: NSObject {
             let manager = try GVSVersionManager(rootURL: supportURL)
             let applicationStore = GVSApplicationStore(geodeDirectoryURL: documentsURL)
             let adapter = GVSNativeTweakLaunchAdapter(bridge: runtime, applicationStore: applicationStore)
-            let launchHandler: GVSVersionManagerViewController.LaunchHandler? = runtime.isRuntimeAvailable
+            let runtimeAvailable = runtime.isRuntimeAvailableNow()
+            let launchHandler: GVSVersionManagerViewController.LaunchHandler? = runtimeAvailable
                 ? { installation in
                     let sourceIPA = try await manager.sourceIPA(for: installation.id)
                     try await adapter.prepareAndLaunch(installation, sourceIPA: sourceIPA)
