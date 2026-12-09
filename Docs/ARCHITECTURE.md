@@ -17,7 +17,7 @@ The Geode source repository is not modified.
 
 ## Game Version Swapper
 
-- Inspects user-supplied IPA files without executing them.
+- Inspects user-supplied IPA files without executing them and requires an arm64 Mach-O executable.
 - Stores source IPAs and SHA-256 hashes in the Geode host Documents/GeodeVersionSwitcher directory.
 - Tracks versions independently in the GVS registry.
 - Stages each validated Payload/*.app bundle in the launcher's Documents/Applications directory.
