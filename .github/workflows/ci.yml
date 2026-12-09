@@ -107,6 +107,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           INSERT_DYLIB_BIN: ${{ runner.temp }}/insert-dylib/target/release/insert-dylib
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           bash scripts/inject-official-geode.sh "$RUNNER_TEMP/gvs-framework/GVSCore.framework" "$RUNNER_TEMP/gvs-framework"
       - name: Upload release package artifact
