@@ -1,38 +1,41 @@
-# Geode launcher integration
+# Geode launcher adapter
 
-GVS is shipped as `GVSCore.framework`, not as an injected Theos tweak. Embed and sign the framework in the Geode iOS launcher target.
+GVS is a standalone tweak. It targets the existing Geode launcher process and does not require source changes to the Geode repository.
 
-## Game version manager
+## Launcher integration
 
-1. Construct `GVSVersionManager`.
-2. Supply a URL for the Geode data directory owned by the launcher.
-3. Construct `GVSApplicationStore(geodeDirectoryURL:)`.
-4. Present `GVSVersionManagerViewController` with a launch handler backed by a supported Geode/LiveContainer API.
-5. The Stage .app action extracts the validated IPA app bundle into `<geodeDirectoryURL>/Applications/`.
+The standalone tweak:
 
-The framework does not install or launch a nested .app by itself. iOS signing, provisioning, sandboxing and the host's supported launch API remain required.
+1. Injects only into bundle identifier com.geode.launcher.
+2. Hooks RootViewController.viewDidLoad and adds a GD Versions button.
+3. Uses the launcher's Documents directory as the root for Applications/.
+4. Stages the selected IPA's validated .app bundle into Documents/Applications/.
+5. Copies the installed Geometry Dash LCAppInfo.plist metadata to the staged bundle.
+6. Sets the launcher's selected application and existing container preferences.
+7. Calls the launcher's existing LCUtils.launchToGuestApp() route.
+
+The launch route is enabled only when the sandboxed LiveContainer runtime is present. Direct-install mode is not treated as a supported alternate-version launch route.
 
 ## Optional Save Swapper
 
-The secondary save manager is independent from version management:
+The tweak only passes a save directory to GVSSaveSwapper if it can identify the two expected Geometry Dash save files in a dedicated directory containing no unrelated entries. Otherwise the Save Swapper control is not shown. The framework API remains available to an embedding host that can supply the exact save directory.
 
-1. Resolve the exact save directory URL from the host's supported APIs. Never guess another app's container path.
-2. Construct `GVSSaveSwapper(rootURL:)` using GVS-owned Application Support.
-3. Pass it and the save directory URL to `GVSVersionManagerViewController`.
-4. Save Swapper appears as a separate screen and is disabled by default.
-5. Users must explicitly enable it. Every activation requires confirmation.
-6. Before replacing the save directory, GVS stores a backup under `SaveSwapBackups/`.
+## Injection
 
-Selecting, importing, staging or launching a game version does not call Save Swapper. Turning Save Swapper off does not change the current save. If the embedding app cannot access the target save directory, the operation must fail rather than trying jailbreak paths or private APIs.
+- Theos/ElleKit package: GVSCore-tweak-iOS-arm64.deb.
+- Manual injection: GVSCore.dylib with GVSCore.plist, filtered to com.geode.launcher.
+
+Do not install this launcher tweak in Documents/Tweaks; the fork's built-in TweakLoader loads that directory in the guest application process.
 
 ## Verification requirements
 
 - Build and test the Swift package.
 - Build the iOS arm64 dynamic framework and inspect its binary and Info.plist.
-- Import two legally obtained IPAs and verify distinct .app directories under Geode Applications.
-- Verify traversal/symlink entries are rejected and existing app bundles are not overwritten.
-- Verify Save Swapper defaults to disabled.
-- Verify save profile activation is rejected while disabled.
-- Verify an explicit activation backs up the previous save and performs a recoverable replacement.
+- Verify the standalone dylib contains the launcher bootstrap.
+- Verify the tweak filter targets only com.geode.launcher.
+- Import two legally obtained IPAs and verify distinct .app directories under Documents/Applications/.
+- Verify the launch adapter copies valid LiveContainer metadata and selects the staged folder.
+- Verify a missing LiveContainer runtime rejects launch.
+- Verify Save Swapper defaults to disabled and does not appear when no safe dedicated save directory is available.
 - Verify version selection does not alter the supplied save directory.
-- Implement and test the launch handler in the actual Geode host app on a physical iOS device.
+- Test injection and launch on a physical iOS device.
