@@ -1,5 +1,6 @@
 #if canImport(UIKit) && canImport(ObjectiveC)
 import UIKit
+import ObjectiveC.runtime
 
 private final class GVSGeodeRuntimeBridge: GVSNativeRuntimeBridge, @unchecked Sendable {
     private let host: NSObject
@@ -30,12 +31,21 @@ private final class GVSGeodeRuntimeBridge: GVSNativeRuntimeBridge, @unchecked Se
 
     func selectPreinstalledGame(bundleIdentifier: String, version: String, installationID: UUID) async throws {
         let folderName = GVSApplicationStore.applicationDirectoryName(version: version, installationID: installationID)
-        let result = await MainActor.run {
-            number("selectVersion:", argument: folderName as NSString)?.boolValue ?? false
+        let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<(Bool, String?), Never>) in
+            let selector = NSSelectorFromString("prepareVersion:completion:")
+            guard let method = class_getInstanceMethod(type(of: host), selector) else {
+                continuation.resume(returning: (false, "The Geode preparation method is unavailable."))
+                return
+            }
+            typealias Completion = @convention(block) (Bool, NSString?) -> Void
+            typealias PrepareFunction = @convention(c) (AnyObject, Selector, NSString, Completion) -> Void
+            let function = unsafeBitCast(method_getImplementation(method), to: PrepareFunction.self)
+            function(host, selector, folderName as NSString) { success, message in
+                continuation.resume(returning: (success, message as String?))
+            }
         }
-        guard result else {
-            let message = await MainActor.run { object("lastErrorMessage") as? String }
-            throw GVSAdapterError.hostRuntimeError(message ?? "The Geode launcher could not prepare this version.")
+        guard outcome.0 else {
+            throw GVSAdapterError.hostRuntimeError(outcome.1 ?? "The Geode launcher could not prepare this version.")
         }
     }
 
