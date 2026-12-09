@@ -46,11 +46,19 @@ jobs:
             );
 
             for (const run of stale) {
-              await github.rest.actions.cancelWorkflowRun({
-                owner,
-                repo,
-                run_id: run.id
-              });
-              core.info("Cancelled stale CI run " + run.id + " for " + run.head_sha);
+              try {
+                await github.rest.actions.cancelWorkflowRun({
+                  owner,
+                  repo,
+                  run_id: run.id
+                });
+                core.info("Cancelled stale CI run " + run.id + " for " + run.head_sha);
+              } catch (error) {
+                if (error.status === 409 || error.status === 404) {
+                  core.info("Skipped CI run " + run.id + " because it already finished or was cancelled.");
+                  continue;
+                }
+                throw error;
+              }
             }
             core.info("Cancelled " + stale.length + " superseded CI runs; preserved latest main SHA " + latestSha + ".");
