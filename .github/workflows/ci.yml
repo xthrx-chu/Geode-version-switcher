@@ -44,6 +44,22 @@ jobs:
           test -s "$RUNNER_TEMP/gvs-framework/GVSCore-dylib/GVSCore.dylib"
           xcrun lipo "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" -verify_arch arm64
           file "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" | grep -q 'dynamically linked shared library'
+      - name: Package standalone launcher tweak
+        run: |
+          command -v dpkg-deb >/dev/null 2>&1 || brew install dpkg
+          DEB_ROOT="$RUNNER_TEMP/gvs-tweak-deb"
+          ZIP_ROOT="$RUNNER_TEMP/gvs-tweak-zip/GVSCore-tweak"
+          mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/Library/MobileSubstrate/DynamicLibraries" "$ZIP_ROOT"
+          cp DEBIAN/control "$DEB_ROOT/DEBIAN/control"
+          cp "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" "$DEB_ROOT/Library/MobileSubstrate/DynamicLibraries/GVSCore.dylib"
+          cp GVSCore.plist "$DEB_ROOT/Library/MobileSubstrate/DynamicLibraries/GVSCore.plist"
+          cp "$RUNNER_TEMP/gvs-framework/GVSCore.dylib" "$ZIP_ROOT/GVSCore.dylib"
+          cp GVSCore.plist "$ZIP_ROOT/GVSCore.plist"
+          cp Docs/STANDALONE-TWEAK.md "$ZIP_ROOT/INSTALL.md"
+          dpkg-deb --build --root-owner-group "$DEB_ROOT" "$RUNNER_TEMP/gvs-framework/GVSCore-tweak-iOS-arm64.deb"
+          ditto -c -k --sequesterRsrc --keepParent "$ZIP_ROOT" "$RUNNER_TEMP/gvs-framework/GVSCore-tweak-iOS-arm64.zip"
+          shasum -a 256 "$RUNNER_TEMP/gvs-framework/GVSCore-tweak-iOS-arm64.deb" > "$RUNNER_TEMP/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256"
+          shasum -a 256 "$RUNNER_TEMP/gvs-framework/GVSCore-tweak-iOS-arm64.zip" > "$RUNNER_TEMP/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256"
       - name: Upload framework build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -58,6 +74,17 @@ jobs:
           path: |
             ${{ runner.temp }}/gvs-framework/GVSCore.dylib
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib/Modules
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload standalone tweak artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GVSCore-tweak-iOS-arm64
+          path: |
+            \${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb
+            \${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256
+            \${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip
+            \${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Package release assets
@@ -82,6 +109,10 @@ jobs:
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.zip.sha256
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib
             ${{ runner.temp }}/gvs-framework/GVSCore-dylib-iOS-arm64.dylib.sha256
+            ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb
+            ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256
+            ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip
+            ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Publish GitHub Release
