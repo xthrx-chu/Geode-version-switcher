@@ -18,16 +18,34 @@ public struct GVSNativeTweakLaunchAdapter: GVSLaunchAdapter {
         guard await bridge.isRuntimeAvailable() else {
             throw GVSAdapterError.nativeRuntimeUnavailable
         }
-        _ = try applicationStore.stageApplication(
-            from: sourceIPA,
-            version: installation.gameVersion,
-            installationID: installation.id
-        )
+        let stagedURL = applicationStore.applicationURL(version: installation.gameVersion, installationID: installation.id)
+        if !FileManager.default.fileExists(atPath: stagedURL.path) {
+            _ = try applicationStore.stageApplication(
+                from: sourceIPA,
+                version: installation.gameVersion,
+                installationID: installation.id
+            )
+        }
+        try Self.validateStagedApplication(at: stagedURL, installation: installation)
         try await bridge.selectPreinstalledGame(
             bundleIdentifier: installation.bundleIdentifier,
             version: installation.gameVersion,
             installationID: installation.id
         )
         try await bridge.launchSelectedGame()
+    }
+
+    private func validateStagedApplication(at url: URL, installation: GVSInstallation) throws {
+        guard let data = try? Data(contentsOf: url.appendingPathComponent("Info.plist")),
+              let info = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+              info["CFBundleIdentifier"] as? String == installation.bundleIdentifier,
+              info["CFBundleShortVersionString"] as? String == installation.gameVersion,
+              info["CFBundleExecutable"] as? String == installation.executableName,
+              let executable = info["CFBundleExecutable"] as? String,
+              !executable.contains("/"),
+              !executable.contains("\\"),
+              FileManager.default.fileExists(atPath: url.appendingPathComponent(executable).path) else {
+            throw GVSApplicationStoreError.invalidExistingApplication
+        }
     }
 }
