@@ -71,19 +71,16 @@
         @"Documents",
         @"Library/Application Support/GeometryDash"
     ];
-    NSSet<NSString *> *allowed = [NSSet setWithArray:@[
-        @"CCGameManager.dat", @"CCLocalLevels.dat",
-        @"CCGameManager.dat.bak", @"CCLocalLevels.dat.bak"
-    ]];
     for (NSString *relativePath in candidates) {
         NSURL *candidate = [dataRoot URLByAppendingPathComponent:relativePath isDirectory:YES];
-        NSArray<NSString *> *contents = [NSFileManager.defaultManager contentsOfDirectoryAtPath:candidate.path error:nil];
-        if (![contents containsObject:@"CCGameManager.dat"] ||
-            ![contents containsObject:@"CCLocalLevels.dat"] ||
-            ![allowed isSupersetOfSet:[NSSet setWithArray:contents]]) {
-            continue;
+        NSString *managerPath = [candidate URLByAppendingPathComponent:@"CCGameManager.dat"].path;
+        NSString *levelsPath = [candidate URLByAppendingPathComponent:@"CCLocalLevels.dat"].path;
+        NSDictionary *managerAttributes = [NSFileManager.defaultManager attributesOfItemAtPath:managerPath error:nil];
+        NSDictionary *levelsAttributes = [NSFileManager.defaultManager attributesOfItemAtPath:levelsPath error:nil];
+        if ([managerAttributes[NSFileType] isEqual:NSFileTypeRegular] &&
+            [levelsAttributes[NSFileType] isEqual:NSFileTypeRegular]) {
+            return candidate;
         }
-        return candidate;
     }
     return nil;
 }
