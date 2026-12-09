@@ -31,8 +31,10 @@ The Geode source repository is not modified.
 - Requires explicit enablement and confirmation for every activation.
 - Stores named save profiles independently from game-version records.
 - Creates a timestamped backup before every activation.
-- Replaces only a host-supplied dedicated save directory using staging and rollback.
-- The injected UI exposes the feature only when a safe dedicated save directory can be identified.
+- Copies and replaces only CCGameManager.dat and CCLocalLevels.dat.
+- Preserves unrelated files in the same data directory.
+- Creates a backup of both save files before each activation and rolls back failed replacements.
+- The injected UI exposes the feature only when both expected files are regular files.
 
 ## Storage layout
 
