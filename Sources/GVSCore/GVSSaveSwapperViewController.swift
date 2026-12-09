@@ -67,8 +67,8 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
                 profiles = try swapper.profiles()
                 enableSwitch.isOn = settings.isEnabled
                 statusLabel.text = settings.isEnabled
-                    ? "Enabled. Selecting a profile replaces the supplied save directory after creating a safety backup."
-                    : "Disabled. Game-version switching will not change saves. Enable this separate feature to use save profiles."
+                    ? "Enabled. Close Geometry Dash before switching. Only the two save files are replaced; unrelated files are preserved and the current saves are backed up."
+                    : "Disabled. Game-version switching never changes saves. Enable this separate feature to use save profiles."
                 tableView.reloadData()
             } catch { statusLabel.text = error.localizedDescription }
         }
@@ -80,7 +80,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
     }
 
     @objc private func createProfile() {
-        let alert = UIAlertController(title: "Create Save Profile", message: "Copies the current save directory into a new profile. Existing saves remain unchanged.", preferredStyle: .alert)
+        let alert = UIAlertController(title: "Create Save Profile", message: "Copies only CCGameManager.dat and CCLocalLevels.dat into a new profile. Other files remain untouched.", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Profile name"; $0.autocapitalizationType = .words }
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         alert.addAction(UIAlertAction(title: "Create", style: .default) { [weak self, weak alert] _ in
@@ -108,7 +108,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
         let profile = profiles[indexPath.row]
         let alert = UIAlertController(
             title: "Switch Save Profile?",
-            message: "This replaces the selected save directory with “\(profile.name)”. The current save is backed up first. This does not change the selected game version.",
+            message: "Close Geometry Dash first. This replaces only CCGameManager.dat and CCLocalLevels.dat with “\(profile.name)”. Both current save files are backed up first. Other files and the selected game version remain unchanged.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
