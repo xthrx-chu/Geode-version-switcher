@@ -18,7 +18,7 @@ The launch route is enabled only when the sandboxed LiveContainer runtime is pre
 
 ## Built-in TweakLoader
 
-For this fork, copy GVSCore.dylib into the Geode launcher's Documents/Tweaks directory. The fork's TweakLoader loads dylibs into the guest execution context hosted by the Geode process. GVS hooks the existing RootViewController and attaches the button when the launcher screen becomes visible again. The tweak uses LCPath.docPath so its app storage and staged bundles remain in the Geode host Documents directory.
+For this fork, copy GVSCore.dylib into the Geode launcher's Documents/Tweaks directory. The fork's TweakLoader loads dylibs into the guest execution context hosted by the Geode process. GVS hooks the launcher's SettingsVC table methods and inserts the switcher row into the Advanced section; the home screen remains unchanged. The tweak uses LCPath.docPath so its app storage and staged bundles remain in the Geode host Documents directory.
 
 The injection filter is not used by the built-in TweakLoader. It is included for ElleKit or other injectors that support bundle filters.
 
@@ -29,14 +29,14 @@ The tweak resolves the existing Geometry Dash save directory under `LCPath.dataP
 ## Injection packages
 
 - Rootless ElleKit package: GVSCore-tweak-iOS-arm64.deb.
-- Manual injection: GVSCore.dylib with GVSCore.plist, filtered to com.geode.launcher.
+- Manual injection: GVSCore.dylib with GVSCore.plist, filtered to com.xthrx.geode-version-switcher.
 
 ## Verification requirements
 
 - Build and test the Swift package.
 - Build the iOS arm64 dynamic framework and inspect its binary and Info.plist.
 - Verify the standalone dylib contains the launcher bootstrap.
-- Verify the tweak filter targets only com.geode.launcher.
+- Verify the tweak filter targets only com.xthrx.geode-version-switcher.
 - Verify the built-in TweakLoader loads GVSCore.dylib from Documents/Tweaks.
 - Import two legally obtained IPAs and verify distinct .app directories under Documents/Applications/.
 - Verify the launch adapter copies valid LiveContainer metadata, prepares/signs the executable, and selects the staged folder.
