@@ -147,8 +147,14 @@
 
     Class appInfoClass = NSClassFromString(@"LCAppInfo");
     SEL initSelector = @selector(initWithBundlePath:);
+    if (!appInfoClass) {
+        NSString *message = @"The Geode LiveContainer application metadata API is unavailable.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
+    }
     Method initMethod = class_getInstanceMethod(appInfoClass, initSelector);
-    if (!appInfoClass || !initMethod) {
+    if (!initMethod) {
         NSString *message = @"The Geode LiveContainer application metadata API is unavailable.";
         self.lastErrorMessage = message;
         completion(NO, message);
