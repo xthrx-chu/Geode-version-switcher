@@ -120,6 +120,10 @@
     NSString *executable = bundleInfo[@"CFBundleExecutable"];
     if (![bundleIdentifier isEqualToString:@"com.robtop.geometryjump"] ||
         executable.length == 0 ||
+        [executable containsString:@"/"] ||
+        [executable containsString:@"\\"] ||
+        [executable isEqualToString:@"."] ||
+        [executable isEqualToString:@".."] ||
         ![NSFileManager.defaultManager fileExistsAtPath:[[application URLByAppendingPathComponent:executable] path]]) {
         NSString *message = @"The staged bundle is not a complete Geometry Dash application.";
         self.lastErrorMessage = message;
