@@ -21,7 +21,8 @@ WORK_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/gvs-ipa.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 RELEASE_JSON="$WORK_DIR/release.json"
-curl --fail --silent --show-error --location "$RELEASE_API" -o "$RELEASE_JSON"
+curl --fail --silent --show-error --location -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
+  ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$RELEASE_API" -o "$RELEASE_JSON"
 RELEASE_TAG="$(jq -er '.tag_name' "$RELEASE_JSON")"
 IPA_URL="$(jq -r '[.assets[] | select(.name | endswith(".ipa"))][0].browser_download_url // empty' "$RELEASE_JSON")"
 if [[ -z "$IPA_URL" || "$IPA_URL" == "null" ]]; then
