@@ -180,7 +180,7 @@
             completion(NO, self.lastErrorMessage);
             return;
         }
-        NSUserDefaults *preferences = [self callClass:@"Utils" selector:@selector(getPrefs)];
+        NSUserDefaults *preferences = [self callClass:@"Utils" selector:@selector(getPrefsGC)];
         if (![preferences isKindOfClass:NSUserDefaults.class]) {
             self.lastErrorMessage = @"Geode launcher preferences are unavailable.";
             completion(NO, self.lastErrorMessage);
