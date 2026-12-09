@@ -12,6 +12,12 @@ public struct GVSSaveProfile: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+public struct GVSSaveBackup: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let createdAt: Date
+    public init(id: String, createdAt: Date) { self.id = id; self.createdAt = createdAt }
+}
+
 public struct GVSSaveSwapperSettings: Codable, Equatable, Sendable {
     public var schemaVersion: Int
     public var isEnabled: Bool
@@ -114,6 +120,82 @@ public struct GVSSaveSwapper: Sendable {
         return profile
     }
 
+    public func renameProfile(_ profileID: UUID, to name: String) throws {
+        let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " ._-"))
+        guard !normalized.isEmpty, normalized.count <= 48,
+              normalized.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { throw GVSSaveSwapperError.invalidProfileName }
+        var value = try settings()
+        guard let index = value.profiles.firstIndex(where: { $0.id == profileID }) else { throw GVSSaveSwapperError.profileNotFound }
+        guard !value.profiles.contains(where: { $0.id != profileID && $0.name.caseInsensitiveCompare(normalized) == .orderedSame }) else {
+            throw GVSSaveSwapperError.duplicateProfileName
+        }
+        value.profiles[index].name = normalized
+        try persist(value)
+    }
+
+    public func deleteProfile(_ profileID: UUID) throws {
+        var value = try settings()
+        guard value.profiles.contains(where: { $0.id == profileID }) else { throw GVSSaveSwapperError.profileNotFound }
+        let directory = profilesURL.appendingPathComponent(profileID.uuidString, isDirectory: true)
+        if fileManager.fileExists(atPath: directory.path) { try fileManager.removeItem(at: directory) }
+        value.profiles.removeAll { $0.id == profileID }
+        if value.activeProfileID == profileID { value.activeProfileID = nil }
+        try persist(value)
+    }
+
+    public func backups() throws -> [GVSSaveBackup] {
+        guard fileManager.fileExists(atPath: backupsURL.path) else { return [] }
+        return try fileManager.contentsOfDirectory(at: backupsURL, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles])
+            .filter { url in
+                var isDirectory: ObjCBool = false
+                return fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+                    && Self.saveFileNames.allSatisfy { fileManager.fileExists(atPath: url.appendingPathComponent($0).path) }
+            }
+            .map { url in
+                let metadataURL = url.appendingPathComponent("metadata.json")
+                let date = (try? JSONDecoder().decode(Date.self, from: Data(contentsOf: metadataURL)))
+                    ?? (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate)
+                    ?? Date(timeIntervalSince1970: 0)
+                return GVSSaveBackup(id: url.lastPathComponent, createdAt: date)
+            }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    public func createBackup(from saveDirectoryURL: URL) throws -> GVSSaveBackup {
+        try validateSaveDirectory(saveDirectoryURL)
+        try fileManager.createDirectory(at: backupsURL, withIntermediateDirectories: true)
+        let id = "\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString)"
+        let destination = backupsURL.appendingPathComponent(id, isDirectory: true)
+        try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
+        do {
+            for name in Self.saveFileNames {
+                try fileManager.copyItem(at: saveDirectoryURL.appendingPathComponent(name), to: destination.appendingPathComponent(name))
+            }
+            try JSONEncoder().encode(Date()).write(to: destination.appendingPathComponent("metadata.json"), options: .atomic)
+        } catch {
+            try? fileManager.removeItem(at: destination)
+            throw error
+        }
+        return GVSSaveBackup(id: id, createdAt: Date())
+    }
+
+    public func restoreBackup(_ backupID: String, at saveDirectoryURL: URL) throws {
+        guard URL(fileURLWithPath: backupID).lastPathComponent == backupID,
+              !backupID.contains(".."), !backupID.contains("/"), !backupID.contains("\\") else {
+            throw CocoaError(.fileReadInvalidFileName)
+        }
+        guard try settings().isEnabled else { throw GVSSaveSwapperError.disabled }
+        try validateSaveDirectory(saveDirectoryURL)
+        let source = backupsURL.appendingPathComponent(backupID, isDirectory: true)
+        try validateProfileDirectory(source)
+        _ = try createBackup(from: saveDirectoryURL)
+        try replaceSaveFiles(from: source, to: saveDirectoryURL)
+        var value = try settings()
+        value.activeProfileID = nil
+        try persist(value)
+    }
+
     public func activateProfile(_ profileID: UUID, at saveDirectoryURL: URL) throws {
         var value = try settings()
         guard value.isEnabled else { throw GVSSaveSwapperError.disabled }
@@ -136,6 +218,7 @@ public struct GVSSaveSwapper: Sendable {
                 try fileManager.copyItem(at: current, to: backup.appendingPathComponent(name))
                 try fileManager.copyItem(at: source.appendingPathComponent(name), to: staging.appendingPathComponent(name))
             }
+            try JSONEncoder().encode(Date()).write(to: backup.appendingPathComponent("metadata.json"), options: .atomic)
 
             for name in Self.saveFileNames {
                 try fileManager.moveItem(
@@ -171,6 +254,34 @@ public struct GVSSaveSwapper: Sendable {
             throw GVSSaveSwapperError.profileNotFound
         }
         return profilesURL.appendingPathComponent(profileID.uuidString, isDirectory: true)
+    }
+
+    private func replaceSaveFiles(from source: URL, to destination: URL) throws {
+        let staging = destination.appendingPathComponent(".gvs-restore-stage-\(UUID().uuidString)", isDirectory: true)
+        let previous = destination.appendingPathComponent(".gvs-restore-previous-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+            try fileManager.createDirectory(at: previous, withIntermediateDirectories: true)
+            for name in Self.saveFileNames {
+                try fileManager.copyItem(at: source.appendingPathComponent(name), to: staging.appendingPathComponent(name))
+                try fileManager.moveItem(at: destination.appendingPathComponent(name), to: previous.appendingPathComponent(name))
+            }
+            do {
+                for name in Self.saveFileNames {
+                    try fileManager.moveItem(at: staging.appendingPathComponent(name), to: destination.appendingPathComponent(name))
+                }
+            } catch {
+                restoreFiles(from: previous, to: destination)
+                throw error
+            }
+            try? fileManager.removeItem(at: previous)
+            try? fileManager.removeItem(at: staging)
+        } catch {
+            restoreFiles(from: previous, to: destination)
+            try? fileManager.removeItem(at: previous)
+            try? fileManager.removeItem(at: staging)
+            throw GVSSaveSwapperError.transactionFailed(error.localizedDescription)
+        }
     }
 
     private func validateSaveDirectory(_ url: URL) throws {

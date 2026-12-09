@@ -19,6 +19,14 @@ static NSInteger GVSOriginalRowsForSection(id host, UITableView *tableView, NSIn
     );
 }
 
+static void GVSOpenSaveSwitcher(UIViewController *host) {
+    Class entry = NSClassFromString(@"GVSInjectedEntry");
+    SEL selector = NSSelectorFromString(@"presentSaveSwitcherFrom:");
+    if (entry && [entry respondsToSelector:selector]) {
+        ((void (*)(id, SEL, id))objc_msgSend)(entry, selector, host);
+    }
+}
+
 static void GVSOpenVersionSwitcher(UIViewController *host) {
     Class entry = NSClassFromString(@"GVSInjectedEntry");
     SEL selector = NSSelectorFromString(@"presentFrom:");
@@ -31,15 +39,23 @@ static NSInteger GVSSettingsNumberOfRows(id self, SEL command, UITableView *tabl
     NSInteger rows = ((NSInteger (*)(id, SEL, id, NSInteger))GVSOriginalSettingsNumberOfRows)(
         self, command, tableView, section
     );
-    return section == 4 ? rows + 1 : rows;
+    return section == 4 ? rows + 2 : rows;
 }
 
 static UITableViewCell *GVSSettingsCellForRow(id self, SEL command, UITableView *tableView, NSIndexPath *indexPath) {
     NSInteger advancedRows = GVSOriginalRowsForSection(self, tableView, 4);
+    if (indexPath.section == 4 && indexPath.row == advancedRows + 1) {
+        UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+        cell.textLabel.text = @"Geode Save Switcher";
+        cell.detailTextLabel.text = @"Manage profiles, backups, import and export saves";
+        cell.imageView.image = [UIImage systemImageNamed:@"externaldrive"];
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        return cell;
+    }
     if (indexPath.section == 4 && indexPath.row == advancedRows) {
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
         cell.textLabel.text = @"Geode Version Switcher";
-        cell.detailTextLabel.text = @"Manage game versions and save profiles";
+        cell.detailTextLabel.text = @"Manage installed game versions";
         cell.imageView.image = [UIImage systemImageNamed:@"arrow.triangle.2.circlepath"];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         return cell;
@@ -49,6 +65,11 @@ static UITableViewCell *GVSSettingsCellForRow(id self, SEL command, UITableView 
 
 static void GVSSettingsDidSelectRow(id self, SEL command, UITableView *tableView, NSIndexPath *indexPath) {
     NSInteger advancedRows = GVSOriginalRowsForSection(self, tableView, 4);
+    if (indexPath.section == 4 && indexPath.row == advancedRows + 1) {
+        [tableView deselectRowAtIndexPath:indexPath animated:YES];
+        GVSOpenSaveSwitcher((UIViewController *)self);
+        return;
+    }
     if (indexPath.section == 4 && indexPath.row == advancedRows) {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
         GVSOpenVersionSwitcher((UIViewController *)self);

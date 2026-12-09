@@ -5,9 +5,9 @@ GVS is a standalone iOS framework and injection package for the official Geode i
 ## Features
 
 - **Game Version Swapper** — imports user-provided Geometry Dash IPAs, validates their archive structure and arm64 executable, stores each source with a SHA-256 digest, and stages each version as a separate app bundle in the Geode launcher's Applications directory.
-- **Launcher interface** — adds a Geode Version Switcher entry to the official launcher's existing **Settings → Advanced** section without modifying the Geode repository.
+- **Separate launcher interfaces** — adds independent **Geode Version Switcher** and **Geode Save Switcher** entries to **Settings → Advanced** without modifying the Geode repository.
 - **Native launch adapter** — uses the official launcher's LiveContainer runtime APIs to select, prepare, sign, and launch a staged version. It fails closed if the expected runtime API is unavailable.
-- **Optional Save Swapper** — a separate profile manager, disabled by default, requiring explicit enablement and confirmation for every activation. It locates the existing Geometry Dash save directory, backs up the current save before replacing it, and preserves unrelated files.
+- **Geode Save Switcher** — a dedicated Advanced-settings screen for named profiles, manual backups, restore, rename, delete, and ZIP import/export. It is disabled by default, requires confirmation for every activation, and is independent of game-version selection.
 
 ## Release versioning
 
@@ -67,11 +67,11 @@ The native adapter copies the existing Geometry Dash LiveContainer metadata and 
 
 The standalone framework and dylib are also published for manual integration or compatible injection workflows. The standalone tweak filter targets `com.xthrx.geode-version-switcher`.
 
-## Optional Save Swapper
+## Geode Save Switcher
 
-Save Swapper is independent from version management. It starts disabled and is never called by IPA import, version selection, staging, or launch. Users must enable it and confirm every activation. A backup is created before replacement, and failed replacements are rolled back.
+Open **Settings → Advanced → Geode Save Switcher**. This is a separate interface from Geode Version Switcher. Create profiles from the current save, import/export profiles as ZIP archives, rename/delete profiles, create manual backups, and restore backups. Save switching is disabled by default; enable it explicitly and confirm every profile switch or restore. Each operation first backs up the current save.
 
-The injected launcher UI exposes Save Swapper when it can identify both expected Geometry Dash save files. Profiles and activations operate only on `CCGameManager.dat` and `CCLocalLevels.dat`; unrelated files in the same directory are preserved. A backup of both files is created before each activation.
+Only `CCGameManager.dat` and `CCLocalLevels.dat` are replaced. Unrelated files are preserved. ZIP imports are restricted to exactly those two regular files and bounded to 128 MiB per file / 256 MiB total. Game-version import, selection, staging and launch never call the Save Switcher.
 
 ## Build and test
 

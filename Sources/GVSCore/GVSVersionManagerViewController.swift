@@ -9,8 +9,6 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
     private let manager: GVSVersionManager
     private let launchHandler: LaunchHandler?
     private let applicationStore: GVSApplicationStore?
-    private let saveSwapper: GVSSaveSwapper?
-    private let saveDirectoryURL: URL?
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let statusLabel = UILabel()
     private var installations: [GVSInstallation] = []
@@ -19,15 +17,11 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
     public init(
         manager: GVSVersionManager,
         launchHandler: LaunchHandler? = nil,
-        applicationStore: GVSApplicationStore? = nil,
-        saveSwapper: GVSSaveSwapper? = nil,
-        saveDirectoryURL: URL? = nil
+        applicationStore: GVSApplicationStore? = nil
     ) {
         self.manager = manager
         self.launchHandler = launchHandler
         self.applicationStore = applicationStore
-        self.saveSwapper = saveSwapper
-        self.saveDirectoryURL = saveDirectoryURL
         super.init(nibName: nil, bundle: nil)
         title = "GD Versions"
     }
@@ -42,9 +36,6 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
         var actions = [UIBarButtonItem(title: "Import IPA", style: .done, target: self, action: #selector(importIPA))]
         if applicationStore != nil {
             actions.append(UIBarButtonItem(title: "Stage .app", style: .plain, target: self, action: #selector(stageSelected)))
-        }
-        if saveSwapper != nil, saveDirectoryURL != nil {
-            actions.append(UIBarButtonItem(title: "Save Swapper", style: .plain, target: self, action: #selector(openSaveSwapper)))
         }
         actions.append(UIBarButtonItem(title: "Launch", style: .plain, target: self, action: #selector(launchSelected)))
         navigationItem.rightBarButtonItems = actions
@@ -106,12 +97,6 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
                 showMessage("Unable to stage .app", message: error.localizedDescription)
             }
         }
-    }
-
-    @objc private func openSaveSwapper() {
-        guard let saveSwapper, let saveDirectoryURL else { return }
-        let controller = GVSSaveSwapperViewController(swapper: saveSwapper, saveDirectoryURL: saveDirectoryURL)
-        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func launchSelected() {

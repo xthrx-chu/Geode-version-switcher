@@ -6,7 +6,7 @@ GVS is a standalone tweak. It targets the existing Geode launcher process and do
 
 The standalone tweak:
 
-1. Adds a **Geode Version Switcher** row to the launcher's existing **Settings → Advanced** section by hooking the SettingsVC table data source and selection handler. The Geode repository is not modified.
+1. Adds separate **Geode Version Switcher** and **Geode Save Switcher** rows to the launcher's existing **Settings → Advanced** section by hooking the SettingsVC table data source and selection handler. The Geode repository is not modified.
 2. Resolves the Geode host Documents directory through LCPath.docPath.
 3. Stages the selected IPA's validated .app bundle into Documents/Applications/.
 4. Copies the installed Geometry Dash LCAppInfo.plist metadata to the staged bundle.
@@ -22,9 +22,11 @@ For this fork, copy GVSCore.dylib into the Geode launcher's Documents/Tweaks dir
 
 The injection filter is not used by the built-in TweakLoader. It is included for ElleKit or other injectors that support bundle filters.
 
-## Optional Save Swapper
+## Geode Save Switcher
 
-The tweak resolves the existing Geometry Dash save directory under `LCPath.dataPath/GeometryDash/Documents` first, with the known `Documents` and application-support layouts as fallbacks. It requires both `CCGameManager.dat` and `CCLocalLevels.dat` to be regular files, but permits unrelated files in that directory; Save Swapper only replaces those two files and preserves everything else. If either save file is absent, the Save Swapper control remains unavailable.
+The dedicated **Geode Save Switcher** Advanced-settings row opens a standalone profile and backup manager. It provides profile creation, rename, delete, ZIP import/export, manual backup, backup restoration and explicit profile activation. The switcher is disabled by default and requires confirmation for each restore or activation.
+
+The tweak resolves the Geometry Dash save directory under `LCPath.dataPath/GeometryDash/Documents` first, with known `Documents` and application-support layouts as fallbacks. It requires both `CCGameManager.dat` and `CCLocalLevels.dat` to be regular files. Profile switches and restores replace only those two files and preserve unrelated files. Every replacement first creates a recoverable backup. ZIP imports accept exactly those two files and reject paths, directories, duplicate entries and oversized data.
 
 ## Injection packages
 
