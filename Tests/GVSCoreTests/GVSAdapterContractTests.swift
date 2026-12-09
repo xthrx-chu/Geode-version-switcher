@@ -33,7 +33,10 @@ final class GVSAdapterContractTests: XCTestCase {
 
     func testNativeAdapterFailsClosedWhenRuntimeIsUnavailable() async throws {
         let bridge = NativeBridgeStub(available: false)
-        let adapter = GVSNativeTweakLaunchAdapter(bridge: bridge)
+        let adapter = GVSNativeTweakLaunchAdapter(
+            bridge: bridge,
+            applicationStore: GVSApplicationStore(geodeDirectoryURL: URL(fileURLWithPath: "/tmp/gvs-test"))
+        )
         let installation = GVSInstallation(
             displayName: "Geometry Dash",
             gameVersion: "2.2",
