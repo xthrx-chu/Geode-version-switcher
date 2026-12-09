@@ -9,7 +9,7 @@ public protocol GVSLiveContainerBridge: Sendable {
 }
 
 /// Implemented by an injected Geode/tweak runtime inside a supported host app.
-/// This bridge selects an already-installed game; it cannot install or re-sign IPAs.
+/// This bridge selects a staged app and delegates preparation/signing to the host runtime.
 public protocol GVSNativeRuntimeBridge: Sendable {
     func isRuntimeAvailable() async -> Bool
     func selectPreinstalledGame(bundleIdentifier: String, version: String, installationID: UUID) async throws
