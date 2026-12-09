@@ -1,57 +1,61 @@
 # Architecture
 
-## Deliverable
+## Deliverables
 
-GVS is a dynamic Swift framework: `GVSCore.framework`, built for iOS device arm64 and embedded in the Geode iOS launcher. The old Theos injection package and PreferenceLoader bundle are retired; no .deb or injected dylib is the product.
+GVS is maintained as a standalone project. The iOS device build produces GVSCore.framework and GVSCore.dylib from the same target. The dylib includes a launcher-process bootstrap and is packaged separately for supported tweak injectors.
 
-## Independent subsystems
+The Geode source repository is not modified.
 
-### Game Version Swapper
+## Launcher injection
+
+- The injection filter targets com.geode.launcher.
+- GVSBootstrap.m hooks the launcher's RootViewController and adds the GD Versions entry point.
+- GVSGeodeHostRuntime.m adapts the launcher's existing Utils, LCPath, LCUtils, LCAppInfo, and LiveContainer metadata facilities.
+- The tweak ignores all other bundle identifiers, including the Geometry Dash guest process.
+- The launch adapter requires the fork's sandboxed LiveContainer route and fails closed if it is unavailable.
+
+## Game Version Swapper
 
 - Inspects user-supplied IPA files without executing them.
 - Stores source IPAs and SHA-256 hashes in GVS Application Support.
 - Tracks versions independently in the GVS registry.
-- Stages a validated `Payload/*.app` bundle in the host-supplied Geode directory's `Applications/` folder.
-- Never overwrites an existing staged app.
-- Version selection and staging do not touch save data.
+- Stages each validated Payload/*.app bundle in the launcher's Documents/Applications directory.
+- Copies the existing LiveContainer app metadata so the selected version uses the existing Geometry Dash data container.
+- Never overwrites a conflicting staged bundle.
 
-### Optional Save Swapper
+## Optional Save Swapper
 
-- Separate `GVSSaveSwapper` subsystem and launcher screen.
+- Separate GVSSaveSwapper subsystem and launcher screen.
 - Disabled by default; no automatic calls from version selection or launch.
-- Requires the user to enable the feature and confirm each activation.
+- Requires explicit enablement and confirmation for every activation.
 - Stores named save profiles independently from game-version records.
-- Creates a timestamped backup of the current save directory before every activation.
-- Replaces the host-supplied save directory using staging and rollback.
-- Disabling the feature does not modify the current save.
-
-### Launcher and host adapter
-
-The Geode host embeds the framework, supplies URLs inside containers it owns, and implements a launch handler against a supported API. GVS does not guess sandbox paths, invoke undocumented private APIs, alter installation databases, resign apps, or bypass code signing.
+- Creates a timestamped backup before every activation.
+- Replaces only a host-supplied dedicated save directory using staging and rollback.
+- The injected UI exposes the feature only when a safe dedicated save directory can be identified.
 
 ## Storage layout
 
-```text
-GVS Application Support/
-  registry.json
-  Installations/<uuid>/source.ipa
-  save-swapper.json
-  SaveProfiles/<profile-uuid>/
-  SaveSwapBackups/<timestamp-uuid>/
+    Geode launcher Documents/
+      Applications/
+        <game-version>-<installation-uuid>.app/
+          Info.plist
+          LCAppInfo.plist
 
-<Geode data directory>/
-  Applications/
-    <game-version>-<installation-uuid>.app/
-```
-
-The host supplies the Geode directory URL. If it represents `/geode`, staged bundles are under `/geode/Applications/`.
+    GVS Application Support/
+      registry.json
+      Installations/<uuid>/source.ipa
+      save-swapper.json
+      SaveProfiles/<profile-uuid>/
+      SaveSwapBackups/<timestamp-uuid>/
 
 ## Safety invariants
 
 - Imported binaries are never executed during inspection or staging.
 - Archive traversal and symlink entries are rejected.
 - Source IPA hashes are checked before staging.
-- Existing staged applications are never overwritten.
-- Game-version selection never switches save data.
-- Save switching is separate, disabled by default, explicit, backed up and rollback-capable.
-- A framework build does not prove a host launch path or physical-device compatibility.
+- Existing staged applications are never overwritten by a conflicting bundle.
+- Game-version selection never changes save data.
+- Save switching is separate, disabled by default, explicit, backed up, and rollback-capable.
+- The tweak only injects into com.geode.launcher.
+- No Geode source files are changed by this repository.
+- A successful framework build does not prove compatibility on a physical device; launcher injection and game launch still require device testing.
