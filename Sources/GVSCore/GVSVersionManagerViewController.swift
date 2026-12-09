@@ -79,7 +79,7 @@ public final class GVSVersionManagerViewController: UIViewController, UIDocument
                 : (launchHandler == nil
                     ? "Select a version. Launching is unavailable until a platform adapter is configured."
                     : "Select a version, then tap Launch.")
-            navigationItem.rightBarButtonItems?.last?.isEnabled = activeID != nil
+            navigationItem.rightBarButtonItems?.last?.isEnabled = launchHandler != nil && activeID != nil
             tableView.reloadData()
         }
     }
