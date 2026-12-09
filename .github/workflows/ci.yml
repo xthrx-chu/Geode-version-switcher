@@ -10,7 +10,7 @@ permissions:
 jobs:
   build-test-and-framework:
     name: Build, test and package GVSCore.framework
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Determine semantic release version
