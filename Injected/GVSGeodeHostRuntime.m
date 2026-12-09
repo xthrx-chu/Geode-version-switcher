@@ -9,7 +9,7 @@
 - (NSURL *)documentsDirectoryURL;
 - (NSURL *)saveDirectoryURL;
 - (NSNumber *)isRuntimeAvailable;
-- (NSNumber *)selectVersion:(NSString *)folderName;
+- (void)prepareVersion:(NSString *)folderName completion:(void (^)(BOOL success, NSString *errorMessage))completion;
 - (NSNumber *)launchSelectedGame;
 @end
 
@@ -83,15 +83,19 @@
     return nil;
 }
 
-- (NSNumber *)selectVersion:(NSString *)folderName {
+- (void)prepareVersion:(NSString *)folderName completion:(void (^)(BOOL, NSString *))completion {
     self.lastErrorMessage = nil;
-    if (![self.isRuntimeAvailable boolValue]) {
-        self.lastErrorMessage = @"This Geode build does not expose the sandboxed LiveContainer launch runtime.";
-        return @NO;
+    if (![[self isRuntimeAvailable] boolValue]) {
+        NSString *message = @"This Geode build does not expose the sandboxed LiveContainer launch runtime.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
     }
-    if (folderName.length == 0 || [folderName containsString:@"/"] || [folderName containsString:@"\\\\"]) {
-        self.lastErrorMessage = @"The staged application name is invalid.";
-        return @NO;
+    if (folderName.length == 0 || [folderName containsString:@"/"] || [folderName containsString:@"\\"]) {
+        NSString *message = @"The staged application name is invalid.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
     }
 
     NSURL *documents = [self documentsDirectoryURL];
@@ -99,22 +103,25 @@
     NSURL *application = [applications URLByAppendingPathComponent:folderName isDirectory:YES];
     NSString *expectedPrefix = [applications.path stringByAppendingString:@"/"];
     if (![application.path hasPrefix:expectedPrefix]) {
-        self.lastErrorMessage = @"The staged application is outside Geode's Applications directory.";
-        return @NO;
+        NSString *message = @"The staged application is outside Geode's Applications directory.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
     }
 
     NSString *infoPath = [[application URLByAppendingPathComponent:@"Info.plist"] path];
-    NSDictionary *appInfo = [NSDictionary dictionaryWithContentsOfFile:infoPath];
-    NSString *bundleIdentifier = appInfo[@"CFBundleIdentifier"];
-    NSString *executable = appInfo[@"CFBundleExecutable"];
+    NSDictionary *bundleInfo = [NSDictionary dictionaryWithContentsOfFile:infoPath];
+    NSString *bundleIdentifier = bundleInfo[@"CFBundleIdentifier"];
+    NSString *executable = bundleInfo[@"CFBundleExecutable"];
     if (![bundleIdentifier isEqualToString:@"com.robtop.geometryjump"] ||
         executable.length == 0 ||
         ![NSFileManager.defaultManager fileExistsAtPath:[[application URLByAppendingPathComponent:executable] path]]) {
-        self.lastErrorMessage = @"The staged bundle is not a complete Geometry Dash application.";
-        return @NO;
+        NSString *message = @"The staged bundle is not a complete Geometry Dash application.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
     }
 
-    Class utilsClass = NSClassFromString(@"Utils");
     NSString *bundleName = [self callClass:@"Utils" selector:@selector(gdBundleName)];
     NSURL *bundleRoot = [self callClass:@"LCPath" selector:@selector(bundlePath)];
     NSURL *originalBundle = [bundleRoot isKindOfClass:NSURL.class] && bundleName.length > 0
@@ -130,28 +137,56 @@
                                     selector:@selector(findDefaultContainerWithBundleId:)
                                       object:@"com.robtop.geometryjump"];
         if (dataUUID.length == 0) {
-            self.lastErrorMessage = @"Geode could not resolve the existing Geometry Dash data container.";
-            return @NO;
+            NSString *message = @"Geode could not resolve the existing Geometry Dash data container.";
+            self.lastErrorMessage = message;
+            completion(NO, message);
+            return;
         }
         metadata[@"LCDataUUID"] = dataUUID;
     }
-    NSString *metadataPath = [[application URLByAppendingPathComponent:@"LCAppInfo.plist"] path];
-    if (![metadata writeToFile:metadataPath atomically:YES]) {
-        self.lastErrorMessage = @"Geode could not write LiveContainer metadata for this version.";
-        return @NO;
-    }
 
-    NSUserDefaults *preferences = [self callClass:@"Utils" selector:@selector(getPrefs)];
-    if (![preferences isKindOfClass:NSUserDefaults.class]) {
-        self.lastErrorMessage = @"Geode launcher preferences are unavailable.";
-        return @NO;
+    Class appInfoClass = NSClassFromString(@"LCAppInfo");
+    SEL initSelector = @selector(initWithBundlePath:);
+    Method initMethod = class_getInstanceMethod(appInfoClass, initSelector);
+    if (!appInfoClass || !initMethod) {
+        NSString *message = @"The Geode LiveContainer application metadata API is unavailable.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
     }
-    NSString *container = [preferences stringForKey:@"selectedContainer"];
-    [preferences setObject:folderName forKey:@"selected"];
-    [preferences setObject:container.length > 0 ? container : @"GeometryDash" forKey:@"selectedContainer"];
-    [preferences synchronize];
-    self.selectedFolder = folderName;
-    return @YES;
+    id (*initFunction)(id, SEL, id) = (id (*)(id, SEL, id))method_getImplementation(initMethod);
+    id appInfo = initFunction([appInfoClass alloc], initSelector, application.path);
+    if (!appInfo) {
+        NSString *message = @"Geode could not initialize metadata for the staged application.";
+        self.lastErrorMessage = message;
+        completion(NO, message);
+        return;
+    }
+    ((void (*)(id, SEL, id))objc_msgSend)(appInfo, @selector(setDataUUID:), metadata[@"LCDataUUID"]);
+    ((void (*)(id, SEL))objc_msgSend)(appInfo, @selector(save));
+
+    void (^finish)(BOOL, NSString *) = ^(BOOL success, NSString *errorMessage) {
+        if (!success) {
+            self.lastErrorMessage = errorMessage ?: @"Geode could not prepare or sign the staged application.";
+            completion(NO, self.lastErrorMessage);
+            return;
+        }
+        NSUserDefaults *preferences = [self callClass:@"Utils" selector:@selector(getPrefs)];
+        if (![preferences isKindOfClass:NSUserDefaults.class]) {
+            self.lastErrorMessage = @"Geode launcher preferences are unavailable.";
+            completion(NO, self.lastErrorMessage);
+            return;
+        }
+        NSString *container = [preferences stringForKey:@"selectedContainer"];
+        [preferences setObject:folderName forKey:@"selected"];
+        [preferences setObject:container.length > 0 ? container : @"GeometryDash" forKey:@"selectedContainer"];
+        [preferences synchronize];
+        self.selectedFolder = folderName;
+        completion(YES, nil);
+    };
+    void (^progress)(NSProgress *) = ^(NSProgress *value) {};
+    SEL patchSelector = @selector(patchExecAndSignIfNeedWithCompletionHandler:progressHandler:forceSign:blockMainThread:);
+    ((void (*)(id, SEL, id, id, BOOL, BOOL))objc_msgSend)(appInfo, patchSelector, finish, progress, NO, NO);
 }
 
 - (NSNumber *)launchSelectedGame {
