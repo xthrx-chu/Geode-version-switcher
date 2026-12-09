@@ -5,8 +5,8 @@ GVS is a standalone iOS tweak and framework for the Geode iOS launcher. Its sour
 ## Features
 
 - **Game Version Swapper** — imports user-provided Geometry Dash IPAs, validates their archive structure and executable, stores each source with a SHA-256 digest, and stages each version as a separate app bundle in the Geode launcher's Documents/Applications directory.
-- **Launcher interface** — injects into com.geode.launcher, adds a GD Versions button to RootViewController, and presents the version manager directly in the launcher.
-- **Native launch adapter** — uses the fork's existing LiveContainer runtime and LCAppInfo.plist metadata to select and launch a staged version. It fails closed if the required runtime is unavailable.
+- **Launcher interface** — hooks the fork's RootViewController and adds a GD Versions button without modifying the Geode source.
+- **Native launch adapter** — uses the fork's existing LiveContainer runtime and LCAppInfo metadata to select, prepare, sign, and launch a staged version. It fails closed if the required runtime is unavailable.
 - **Optional Save Swapper** — a separate profile manager, disabled by default, requiring explicit enablement and confirmation for every activation. It backs up the current save before replacing it.
 
 ## Release outputs
@@ -30,18 +30,21 @@ The Geode launcher fork resolves guest application bundles from its Documents/Ap
         2.209-<installation-id>.app/
         2.208-<installation-id>.app/
 
-The tweak copies the existing Geometry Dash LiveContainer metadata and runs the fork's LCAppInfo preparation/signing routine before launch so versions use the existing game data container. Version selection and staging do not switch save data.
-
-Launching requires the fork's sandboxed LiveContainer runtime. Direct-install mode is not treated as a supported version-switching route. GVS does not modify iOS installation databases, bypass code signing, or claim that a staged bundle has launched until the host accepts the launch request.
+The tweak copies the existing Geometry Dash LiveContainer metadata and invokes the fork's LCAppInfo preparation/signing routine before launch, so versions use the existing game data container. Version selection and staging do not switch save data.
 
 ## Install
 
-- **ElleKit-compatible jailbreak:** install GVSCore-tweak-iOS-arm64.deb.
-- **TrollFools or another compatible injector:** inject GVSCore.dylib into the Geode launcher app and use the included GVSCore.plist filter for com.geode.launcher.
+**Built-in Geode TweakLoader (recommended for this fork):**
 
-Do not put this launcher tweak in Geode's Documents/Tweaks folder. The fork's built-in TweakLoader loads that folder into the guest application process, not the launcher process.
+1. Extract GVSCore.dylib from the standalone tweak ZIP.
+2. Copy it into the Geode launcher's Documents/Tweaks directory.
+3. Launch Geometry Dash once through Geode, then return to the launcher. The fork loads tweak dylibs in its hosted guest execution process; GVS uses the shared process to hook RootViewController and adds the button when the launcher screen appears.
 
-See [Standalone tweak installation](Docs/STANDALONE-TWEAK.md).
+**ElleKit-compatible jailbreak:** install GVSCore-tweak-iOS-arm64.deb.
+
+**TrollFools or another compatible injector:** inject GVSCore.dylib into the Geode launcher app and use GVSCore.plist as the filter for com.geode.launcher.
+
+The tweak uses LCPath docPath to access Geode's host Documents directory even after the guest game's home directory is selected.
 
 ## Optional Save Swapper
 
