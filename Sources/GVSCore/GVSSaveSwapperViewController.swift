@@ -205,7 +205,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
         let export = UIContextualAction(style: .normal, title: "Export") { [weak self] _, _, completion in
             guard let self else { completion(false); return }
             do {
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("GVS-\(profile.id.uuidString).zip")
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("GVS-\(profile.id.uuidString)-\(UUID().uuidString).zip")
                 try self.swapper.exportProfile(profile.id, to: url)
                 let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
                 if let popover = share.popoverPresentationController { popover.barButtonItem = self.navigationItem.rightBarButtonItem }
