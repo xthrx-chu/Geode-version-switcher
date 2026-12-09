@@ -85,8 +85,6 @@ jobs:
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.deb.sha256
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip
             ${{ runner.temp }}/gvs-framework/GVSCore-tweak-iOS-arm64.zip.sha256
-            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa
-            ${{ runner.temp }}/gvs-framework/GVS-Geode-*.ipa.sha256
           if-no-files-found: error
           retention-days: 90
       - name: Package release assets
@@ -106,6 +104,7 @@ jobs:
           git clone --depth 1 https://github.com/hookforge/insert-dylib.git "$RUNNER_TEMP/insert-dylib"
           cargo build --manifest-path "$RUNNER_TEMP/insert-dylib/Cargo.toml" --release
       - name: Inject GVS into latest official Geode IPA
+        if: github.event_name != 'pull_request'
         env:
           INSERT_DYLIB_BIN: ${{ runner.temp }}/insert-dylib/target/release/insert-dylib
         run: |
