@@ -62,6 +62,10 @@ public struct GVSApplicationStore: Sendable {
                   plist["CFBundleIdentifier"] as? String == "com.robtop.geometryjump",
                   (plist["CFBundleShortVersionString"] as? String ?? plist["CFBundleVersion"] as? String) == version,
                   let executable = plist["CFBundleExecutable"] as? String,
+                  !executable.contains("/"),
+                  !executable.contains("\\"),
+                  executable != ".",
+                  executable != "..",
                   fileManager.fileExists(atPath: destination.appendingPathComponent(executable).path) else {
                 throw GVSApplicationStoreError.destinationAlreadyExists
             }
