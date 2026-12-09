@@ -8,19 +8,20 @@ The Geode source repository is not modified.
 
 ## Launcher injection
 
-- The injection filter targets com.geode.launcher.
-- GVSBootstrap.m hooks the launcher's RootViewController and adds the GD Versions entry point.
-- GVSGeodeHostRuntime.m adapts the launcher's existing Utils, LCPath, LCUtils, LCAppInfo, and LiveContainer metadata facilities.
-- The tweak ignores all other bundle identifiers, including the Geometry Dash guest process.
+- The injection filter targets com.geode.launcher for ElleKit-based installation.
+- GVSBootstrap.m hooks RootViewController.viewDidLoad and viewDidAppear, and attaches the GD Versions button when the launcher screen is visible.
+- The fork's built-in TweakLoader can load GVSCore.dylib from Documents/Tweaks in the Geode-hosted guest execution process. The launcher and guest execution share the Geode process, so the RootViewController hook can attach when the launcher is shown again.
+- GVSGeodeHostRuntime.m adapts the fork's Utils, LCPath, LCUtils, LCAppInfo, and LiveContainer metadata facilities.
+- Host Documents storage is resolved through LCPath.docPath; guest save data is resolved separately through LCPath.dataPath.
 - The launch adapter requires the fork's sandboxed LiveContainer route and fails closed if it is unavailable.
 
 ## Game Version Swapper
 
 - Inspects user-supplied IPA files without executing them.
-- Stores source IPAs and SHA-256 hashes in GVS Application Support.
+- Stores source IPAs and SHA-256 hashes in the Geode host Documents/GeodeVersionSwitcher directory.
 - Tracks versions independently in the GVS registry.
 - Stages each validated Payload/*.app bundle in the launcher's Documents/Applications directory.
-- Copies the existing LiveContainer app metadata and invokes the fork's LCAppInfo preparation/signing flow so the selected version uses the existing Geometry Dash data container.
+- Copies the existing LiveContainer app metadata and invokes the fork's LCAppInfo preparation/signing flow.
 - Never overwrites a conflicting staged bundle.
 
 ## Optional Save Swapper
@@ -40,13 +41,12 @@ The Geode source repository is not modified.
         <game-version>-<installation-uuid>.app/
           Info.plist
           LCAppInfo.plist
-
-    GVS Application Support/
-      registry.json
-      Installations/<uuid>/source.ipa
-      save-swapper.json
-      SaveProfiles/<profile-uuid>/
-      SaveSwapBackups/<timestamp-uuid>/
+      GeodeVersionSwitcher/
+        registry.json
+        Installations/<uuid>/source.ipa
+        save-swapper.json
+        SaveProfiles/<profile-uuid>/
+        SaveSwapBackups/<timestamp-uuid>/
 
 ## Safety invariants
 
@@ -56,6 +56,6 @@ The Geode source repository is not modified.
 - Existing staged applications are never overwritten by a conflicting bundle.
 - Game-version selection never changes save data.
 - Save switching is separate, disabled by default, explicit, backed up, and rollback-capable.
-- The tweak only injects into com.geode.launcher.
+- The tweak uses the fork's existing launch/signing APIs and does not bypass code signing.
 - No Geode source files are changed by this repository.
 - A successful framework build does not prove compatibility on a physical device; launcher injection and game launch still require device testing.
