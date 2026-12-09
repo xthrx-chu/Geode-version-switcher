@@ -50,7 +50,7 @@ The tweak uses LCPath docPath to access Geode's host Documents directory even af
 
 Save Swapper is independent from version management. It starts disabled and is never called by IPA import, version selection, staging, or launch. Users must enable it and confirm every activation. A backup is created before replacement, and failed replacements are rolled back.
 
-The injected launcher UI exposes Save Swapper only when it can identify a dedicated directory containing the expected Geometry Dash save files without unrelated files. If that directory cannot be safely resolved, the UI does not guess or replace a broader application directory. A host that knows the exact save directory can use the framework API directly.
+The injected launcher UI exposes Save Swapper when it can identify both expected Geometry Dash save files. Profiles and activations operate only on CCGameManager.dat and CCLocalLevels.dat; unrelated files in the same directory are preserved. A backup of both files is created before each activation.
 
 ## Build and test
 
