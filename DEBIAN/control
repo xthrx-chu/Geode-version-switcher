@@ -1,0 +1,9 @@
+Package: com.xthrx.geode-version-switcher
+Name: Geode Version Switcher
+Version: 0.1.0
+Architecture: iphoneos-arm64
+Description: Standalone Geode launcher game-version and optional save switcher.
+Maintainer: xthrx-chu
+Author: xthrx-chu
+Section: Tweaks
+Depends: firmware (>= 15.0)
