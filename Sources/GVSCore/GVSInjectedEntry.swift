@@ -1,6 +1,6 @@
 #if canImport(UIKit) && canImport(ObjectiveC)
 import UIKit
-import ObjectiveC.runtime
+import ObjectiveC
 
 private final class GVSGeodeRuntimeBridge: GVSNativeRuntimeBridge, @unchecked Sendable {
     private let host: NSObject
