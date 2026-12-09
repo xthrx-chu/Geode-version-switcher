@@ -20,7 +20,7 @@ The Geode source repository is not modified.
 - Stores source IPAs and SHA-256 hashes in GVS Application Support.
 - Tracks versions independently in the GVS registry.
 - Stages each validated Payload/*.app bundle in the launcher's Documents/Applications directory.
-- Copies the existing LiveContainer app metadata so the selected version uses the existing Geometry Dash data container.
+- Copies the existing LiveContainer app metadata and invokes the fork's LCAppInfo preparation/signing flow so the selected version uses the existing Geometry Dash data container.
 - Never overwrites a conflicting staged bundle.
 
 ## Optional Save Swapper
