@@ -182,17 +182,6 @@
             completion(NO, self.lastErrorMessage);
             return;
         }
-        NSUserDefaults *preferences = [self callClass:@"Utils" selector:@selector(getPrefsGC)];
-        if (![preferences isKindOfClass:NSUserDefaults.class]) {
-            self.lastErrorMessage = @"Geode launcher preferences are unavailable.";
-            completion(NO, self.lastErrorMessage);
-            return;
-        }
-        NSString *container = [preferences stringForKey:@"selectedContainer"];
-        [preferences setObject:folderName forKey:@"selected"];
-        [preferences setObject:container.length > 0 ? container : @"GeometryDash" forKey:@"selectedContainer"];
-        [preferences synchronize];
-        self.selectedFolder = folderName;
         completion(YES, nil);
     };
     void (^progress)(NSProgress *) = ^(NSProgress *value) {};
@@ -215,7 +204,20 @@
         self.lastErrorMessage = @"Geode did not finish preparing the staged application within two minutes.";
         return @NO;
     }
-    return @(success);
+    if (!success) {
+        return @NO;
+    }
+    NSUserDefaults *preferences = [self callClass:@"Utils" selector:@selector(getPrefsGC)];
+    if (![preferences isKindOfClass:NSUserDefaults.class]) {
+        self.lastErrorMessage = @"Geode launcher preferences are unavailable.";
+        return @NO;
+    }
+    NSString *container = [preferences stringForKey:@"selectedContainer"];
+    [preferences setObject:folderName forKey:@"selected"];
+    [preferences setObject:container.length > 0 ? container : @"GeometryDash" forKey:@"selectedContainer"];
+    [preferences synchronize];
+    self.selectedFolder = folderName;
+    return @YES;
 }
 
 - (NSNumber *)launchSelectedGame {
