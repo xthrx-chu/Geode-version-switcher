@@ -60,7 +60,7 @@ public struct GVSApplicationStore: Sendable {
             guard let data = try? Data(contentsOf: infoURL),
                   let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
                   plist["CFBundleIdentifier"] as? String == "com.robtop.geometryjump",
-                  plist["CFBundleShortVersionString"] as? String == version,
+                  (plist["CFBundleShortVersionString"] as? String ?? plist["CFBundleVersion"] as? String) == version,
                   let executable = plist["CFBundleExecutable"] as? String,
                   fileManager.fileExists(atPath: destination.appendingPathComponent(executable).path) else {
                 throw GVSApplicationStoreError.destinationAlreadyExists
