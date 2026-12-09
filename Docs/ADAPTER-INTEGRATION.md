@@ -1,30 +1,46 @@
-# Standalone Geode launcher tweak
+# Geode launcher adapter
 
-GVS is a standalone iOS dynamic framework/tweak. It attaches a **GD Versions** control to the existing Geode launcher at runtime; the Geode launcher repository does not need source changes or a rebuild.
+GVS is a standalone tweak. It targets the existing Geode launcher process and does not require source changes to the Geode repository.
 
-## Supported host
+## Launcher integration
 
-The runtime bridge targets the sandboxed Geode LiveContainer host APIs already present in the user's launcher fork:
+The standalone tweak:
 
-- `LCPath.bundlePath` supplies the host-owned `Applications` directory.
-- `LCAppInfo` prepares and signs each imported app using the host's existing signing implementation.
-- `LCPath.dataPath` supplies the exact save directory for the optional save manager.
-- `LCUtils.launchToGuestApp` launches the selected guest app through the host's existing launch path.
+1. Hooks RootViewController.viewDidLoad and viewDidAppear and adds a GD Versions button when the launcher screen is visible.
+2. Resolves the Geode host Documents directory through LCPath.docPath.
+3. Stages the selected IPA's validated .app bundle into Documents/Applications/.
+4. Copies the installed Geometry Dash LCAppInfo.plist metadata to the staged bundle.
+5. Runs the fork's LCAppInfo executable preparation and existing signing flow.
+6. Writes the selected application and existing container preferences through Utils.getPrefsGC.
+7. Calls the launcher's existing LCUtils.launchToGuestApp() route.
 
-The framework checks these APIs at runtime and fails closed if the expected host is unavailable. It does not patch, overwrite, re-sign or install apps into the device's system application bundle. Non-sandboxed/jailbreak mode is not supported by this adapter.
+The launch route is enabled only when the sandboxed LiveContainer runtime is present. Direct-install mode is not treated as a supported alternate-version launch route.
 
-## Install and use
+## Built-in TweakLoader
 
-1. Install the GVS framework/dylib into the Geode launcher through the existing supported tweak/framework loader. No Geode source changes are required.
-2. Open the Geode launcher and tap **GD Versions**.
-3. Import legally obtained Geometry Dash IPAs. GVS validates the archive and stores the source IPA in its own Application Support directory.
-4. Select a version and tap **Launch**. GVS stages its app bundle under the host-provided `Applications` directory, asks the host to prepare/sign it, then requests launch through `LCUtils.launchToGuestApp`.
-5. The app selection changes while the data container remains the shared `GeometryDash` container. Version switching does not activate or change save profiles.
+For this fork, copy GVSCore.dylib into the Geode launcher's Documents/Tweaks directory. The fork's TweakLoader loads dylibs into the guest execution context hosted by the Geode process. GVS hooks the existing RootViewController and attaches the button when the launcher screen becomes visible again. The tweak uses LCPath.docPath so its app storage and staged bundles remain in the Geode host Documents directory.
+
+The injection filter is not used by the built-in TweakLoader. It is included for ElleKit or other injectors that support bundle filters.
 
 ## Optional Save Swapper
 
-Save Swapper is a separate screen, only shown when the host supplies an existing save directory. It is disabled by default and requires explicit opt-in before profile activation. Each activation creates a backup and attempts rollback if the replacement fails.
+The tweak only passes a save directory to GVSSaveSwapper if it can identify the two expected Geometry Dash save files in a dedicated directory containing no unrelated entries. Otherwise the Save Swapper control is not shown. The framework API remains available to an embedding host that can supply the exact save directory.
 
-## Verification
+## Injection packages
 
-CI verifies Swift compilation, unit tests, the iOS arm64 framework and dylib packaging. A physical-device launch remains the final host-specific acceptance test; simulator/build success does not prove that a signed guest IPA will launch on a device.
+- ElleKit package: GVSCore-tweak-iOS-arm64.deb.
+- Manual injection: GVSCore.dylib with GVSCore.plist, filtered to com.geode.launcher.
+
+## Verification requirements
+
+- Build and test the Swift package.
+- Build the iOS arm64 dynamic framework and inspect its binary and Info.plist.
+- Verify the standalone dylib contains the launcher bootstrap.
+- Verify the tweak filter targets only com.geode.launcher.
+- Verify the built-in TweakLoader loads GVSCore.dylib from Documents/Tweaks.
+- Import two legally obtained IPAs and verify distinct .app directories under Documents/Applications/.
+- Verify the launch adapter copies valid LiveContainer metadata, prepares/signs the executable, and selects the staged folder.
+- Verify a missing LiveContainer runtime rejects launch.
+- Verify Save Swapper defaults to disabled and does not appear when no safe dedicated save directory is available.
+- Verify version selection does not alter the supplied save directory.
+- Test injection and launch on a physical iOS device.
