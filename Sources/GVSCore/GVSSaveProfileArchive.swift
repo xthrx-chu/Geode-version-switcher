@@ -50,7 +50,7 @@ public extension GVSSaveSwapper {
                 guard data.count <= 128 * 1024 * 1024 - chunk.count else { exceededLimit = true; return }
                 data.append(chunk)
             })
-            guard !exceededLimit, Int64(data.count) == entry.uncompressedSize else {
+            guard !exceededLimit, UInt64(data.count) == entry.uncompressedSize else {
                 throw GVSSaveProfileArchiveError.invalidArchive
             }
             contents[entry.path] = data
