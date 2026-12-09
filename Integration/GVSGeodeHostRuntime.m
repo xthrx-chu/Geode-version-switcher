@@ -96,9 +96,16 @@
         NSURL *candidate = [dataRoot URLByAppendingPathComponent:relativePath isDirectory:YES];
         NSArray<NSString *> *contents = [NSFileManager.defaultManager contentsOfDirectoryAtPath:candidate.path error:nil];
         NSSet<NSString *> *names = [NSSet setWithArray:contents ?: @[]];
+        BOOL containsOnlySaveFiles = YES;
+        for (NSString *name in names) {
+            if (![allowed containsObject:name]) {
+                containsOnlySaveFiles = NO;
+                break;
+            }
+        }
         if (![names containsObject:@"CCGameManager.dat"] ||
             ![names containsObject:@"CCLocalLevels.dat"] ||
-            ![allowed isSupersetOfSet:names]) {
+            !containsOnlySaveFiles) {
             continue;
         }
         NSString *managerPath = [candidate URLByAppendingPathComponent:@"CCGameManager.dat"].path;
