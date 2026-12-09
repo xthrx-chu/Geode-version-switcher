@@ -6,7 +6,7 @@
     <dict>
         <key>Bundles</key>
         <array>
-            <string>com.geode.launcher</string>
+            <string>com.xthrx.geode-version-switcher</string>
         </array>
     </dict>
 </dict>
