@@ -26,7 +26,7 @@ public struct GVSNativeTweakLaunchAdapter: GVSLaunchAdapter {
                 installationID: installation.id
             )
         }
-        try validateStagedApplication(at: stagedURL, installation: installation)
+        try Self.validateStagedApplication(at: stagedURL, installation: installation)
         try await bridge.selectPreinstalledGame(
             bundleIdentifier: installation.bundleIdentifier,
             version: installation.gameVersion,
