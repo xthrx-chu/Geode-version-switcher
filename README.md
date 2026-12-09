@@ -15,7 +15,7 @@ GitHub Actions builds and publishes:
 
 - GVSCore.framework — iOS device arm64 framework.
 - GVSCore.dylib — standalone iOS device arm64 injection library.
-- GVSCore-tweak-iOS-arm64.deb — ElleKit-compatible tweak package targeting com.geode.launcher.
+- GVSCore-tweak-iOS-arm64.deb — rootless ElleKit package targeting com.geode.launcher.
 - GVSCore-tweak-iOS-arm64.zip — raw dylib, injection filter, and installation instructions.
 - SHA-256 checksums for release packages.
 
