@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
+#import <dispatch/dispatch.h>
 #import <objc/runtime.h>
 
 @interface GVSGeodeHostRuntime : NSObject
@@ -10,6 +11,7 @@
 - (NSURL *)saveDirectoryURL;
 - (NSNumber *)isRuntimeAvailable;
 - (void)prepareVersion:(NSString *)folderName completion:(void (^)(BOOL success, NSString *errorMessage))completion;
+- (NSNumber *)prepareVersionSynchronously:(NSString *)folderName;
 - (NSNumber *)launchSelectedGame;
 @end
 
@@ -196,6 +198,24 @@
     void (^progress)(NSProgress *) = ^(NSProgress *value) {};
     SEL patchSelector = @selector(patchExecAndSignIfNeedWithCompletionHandler:progressHandler:forceSign:blockMainThread:);
     ((void (*)(id, SEL, id, id, BOOL, BOOL))objc_msgSend)(appInfo, patchSelector, finish, progress, NO, NO);
+}
+
+- (NSNumber *)prepareVersionSynchronously:(NSString *)folderName {
+    dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
+    __block BOOL success = NO;
+    [self prepareVersion:folderName completion:^(BOOL result, NSString *errorMessage) {
+        success = result;
+        if (!result) {
+            self.lastErrorMessage = errorMessage;
+        }
+        dispatch_semaphore_signal(semaphore);
+    }];
+    long waitResult = dispatch_semaphore_wait(semaphore, dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC));
+    if (waitResult != 0) {
+        self.lastErrorMessage = @"Geode did not finish preparing the staged application within two minutes.";
+        return @NO;
+    }
+    return @(success);
 }
 
 - (NSNumber *)launchSelectedGame {
