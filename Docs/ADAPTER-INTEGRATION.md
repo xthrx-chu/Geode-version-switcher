@@ -26,7 +26,7 @@ The injection filter is not used by the built-in TweakLoader. It is included for
 
 The dedicated **Geode Save Switcher** Advanced-settings row opens a standalone profile and backup manager. It provides profile creation, rename, delete, ZIP import/export, manual backup, backup restoration and explicit profile activation. The switcher is disabled by default and requires confirmation for each restore or activation.
 
-The tweak resolves the Geometry Dash save directory under `LCPath.dataPath/GeometryDash/Documents` first, with known `Documents` and application-support layouts as fallbacks. It requires both `CCGameManager.dat` and `CCLocalLevels.dat` to be regular files. Profile switches and restores replace only those two files and preserve unrelated files. Every replacement first creates a recoverable backup. ZIP imports accept exactly those two files and reject paths, directories, duplicate entries and oversized data.
+The tweak resolves the Geometry Dash save directory under `LCPath.dataPath/GeometryDash/Documents` first, with known `Documents` and application-support layouts as fallbacks. The screen still opens when those files are missing and explains how to make them available; creating profiles, switching and restoring require both files to be detected as regular files. Profile switches and restores replace only those two files and preserve unrelated files. Every replacement first creates a recoverable backup. ZIP imports accept exactly those two files and reject paths, directories, duplicate entries and oversized data.
 
 ## Injection packages
 

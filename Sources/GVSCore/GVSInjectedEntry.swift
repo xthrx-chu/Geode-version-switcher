@@ -111,14 +111,13 @@ public final class GVSInjectedEntry: NSObject {
     @objc(presentSaveSwitcherFrom:)
     public static func presentSaveSwitcher(from host: UIViewController) {
         guard let runtime = GVSGeodeRuntimeBridge(),
-              let documentsURL = runtime.documentsDirectoryURL(),
-              let saveDirectoryURL = runtime.saveDirectoryURL() else {
-            showError(from: host, message: "The Geometry Dash save directory is unavailable. Both expected save files must exist before Save Switcher can open.")
+              let documentsURL = runtime.documentsDirectoryURL() else {
+            showError(from: host, message: "The Geode launcher storage runtime is unavailable.")
             return
         }
         let supportURL = documentsURL.appendingPathComponent("GeodeVersionSwitcher", isDirectory: true)
         let swapper = GVSSaveSwapper(rootURL: supportURL)
-        let controller = GVSSaveSwapperViewController(swapper: swapper, saveDirectoryURL: saveDirectoryURL)
+        let controller = GVSSaveSwapperViewController(swapper: swapper, saveDirectoryURL: runtime.saveDirectoryURL())
         host.present(UINavigationController(rootViewController: controller), animated: true)
     }
 

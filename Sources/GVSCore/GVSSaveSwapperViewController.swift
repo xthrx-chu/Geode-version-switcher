@@ -5,14 +5,14 @@ import UniformTypeIdentifiers
 @MainActor
 public final class GVSSaveSwapperViewController: UIViewController, UITableViewDataSource, UITableViewDelegate, UIDocumentPickerDelegate {
     private let swapper: GVSSaveSwapper
-    private let saveDirectoryURL: URL
+    private let saveDirectoryURL: URL?
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let statusLabel = UILabel()
     private var profiles: [GVSSaveProfile] = []
     private var backups: [GVSSaveBackup] = []
     private var isEnabled = false
 
-    public init(swapper: GVSSaveSwapper, saveDirectoryURL: URL) {
+    public init(swapper: GVSSaveSwapper, saveDirectoryURL: URL?) {
         self.swapper = swapper
         self.saveDirectoryURL = saveDirectoryURL
         super.init(nibName: nil, bundle: nil)
@@ -54,9 +54,12 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
             isEnabled = settings.isEnabled
             profiles = try swapper.profiles()
             backups = try swapper.backups()
-            statusLabel.text = isEnabled
+            let locationStatus = saveDirectoryURL == nil
+                ? " Geometry Dash save files were not detected. Close the game, launch it once, and reopen this screen."
+                : ""
+            statusLabel.text = (isEnabled
                 ? "Enabled. Close Geometry Dash before switching or restoring saves. Each operation backs up the current save first."
-                : "Disabled. Enable Save Switcher to activate profiles or restore backups. Version switching never changes save data."
+                : "Disabled. Enable Save Switcher to activate profiles or restore backups. Version switching never changes save data.") + locationStatus
             tableView.reloadData()
         } catch { statusLabel.text = error.localizedDescription }
     }
@@ -125,6 +128,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
     }
 
     private func createProfile() {
+        guard let saveDirectoryURL else { showMessage("Save files not detected", message: "Launch Geometry Dash once so both save files are created, then reopen Save Switcher."); return }
         let alert = UIAlertController(title: "Create Save Profile", message: "Copies only CCGameManager.dat and CCLocalLevels.dat. Close Geometry Dash first.", preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Profile name"; $0.autocapitalizationType = .words }
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
@@ -159,6 +163,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
     }
 
     private func createBackup() {
+        guard let saveDirectoryURL else { showMessage("Save files not detected", message: "Launch Geometry Dash once so both save files are created, then reopen Save Switcher."); return }
         do { _ = try swapper.createBackup(from: saveDirectoryURL); reload() }
         catch { showError(error) }
     }
@@ -166,6 +171,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
     public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         if indexPath.section == 1, !profiles.isEmpty {
+            guard let saveDirectoryURL else { showMessage("Save files not detected", message: "Launch Geometry Dash once so both save files are created, then reopen Save Switcher."); return }
             let profile = profiles[indexPath.row]
             let alert = UIAlertController(title: "Switch to \(profile.name)?", message: "Close Geometry Dash first. The current save is backed up, then only CCGameManager.dat and CCLocalLevels.dat are replaced. The selected game version and unrelated files are unchanged.", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
@@ -176,6 +182,7 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
             })
             present(alert, animated: true)
         } else if indexPath.section == 2, !backups.isEmpty {
+            guard let saveDirectoryURL else { showMessage("Save files not detected", message: "Launch Geometry Dash once so both save files are created, then reopen Save Switcher."); return }
             let backup = backups[indexPath.row]
             let alert = UIAlertController(title: "Restore Backup?", message: "The current save will first be backed up. Only the two Geometry Dash save files will be replaced.", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
@@ -208,8 +215,13 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
         }
         let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
             guard let self else { completion(false); return }
-            do { try self.swapper.deleteProfile(profile.id); self.reload(); completion(true) }
-            catch { self.showError(error); completion(false) }
+            let alert = UIAlertController(title: "Delete \(profile.name)?", message: "This permanently removes this saved profile. It does not change the current Geometry Dash save.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completion(false) })
+            alert.addAction(UIAlertAction(title: "Delete Profile", style: .destructive) { _ in
+                do { try self.swapper.deleteProfile(profile.id); self.reload(); completion(true) }
+                catch { self.showError(error); completion(false) }
+            })
+            self.present(alert, animated: true)
         }
         return UISwipeActionsConfiguration(actions: [delete, export, rename])
     }
@@ -227,7 +239,11 @@ public final class GVSSaveSwapperViewController: UIViewController, UITableViewDa
     }
 
     private func showError(_ error: Error) {
-        let alert = UIAlertController(title: "Save Switcher", message: error.localizedDescription, preferredStyle: .alert)
+        showMessage("Save Switcher", message: error.localizedDescription)
+    }
+
+    private func showMessage(_ title: String, message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
     }
