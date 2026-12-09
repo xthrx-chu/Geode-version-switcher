@@ -6,4 +6,4 @@ Description: Standalone Geode launcher game-version and optional save switcher.
 Maintainer: xthrx-chu
 Author: xthrx-chu
 Section: Tweaks
-Depends: firmware (>= 15.0)
+Depends: firmware (>= 15.0), ellekit
