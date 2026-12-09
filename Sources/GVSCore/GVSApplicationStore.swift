@@ -31,6 +31,20 @@ public struct GVSApplicationStore: Sendable {
         geodeDirectoryURL.appendingPathComponent("Applications", isDirectory: true)
     }
 
+    public func applicationURL(version: String, installationID: UUID) -> URL {
+        applicationsDirectoryURL.appendingPathComponent(
+            Self.applicationDirectoryName(version: version, installationID: installationID),
+            isDirectory: true
+        )
+    }
+
+    public static func applicationDirectoryName(version: String, installationID: UUID) -> String {
+        let versionPart = String(version.unicodeScalars.map {
+            CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-" ? Character($0) : "-"
+        })
+        return "\(versionPart)-\(installationID.uuidString.lowercased()).app"
+    }
+
     public func stageApplication(from ipaURL: URL, version: String, installationID: UUID) throws -> URL {
         let archive: Archive
         do { archive = try Archive(url: ipaURL, accessMode: .read) }
@@ -40,11 +54,19 @@ public struct GVSApplicationStore: Sendable {
         let info = entries.filter { $0.path.hasPrefix("Payload/") && $0.path.hasSuffix(".app/Info.plist") }
         guard info.count == 1, let infoEntry = info.first else { throw GVSApplicationStoreError.applicationNotFound }
         let appRoot = String(infoEntry.path.dropLast("Info.plist".count))
-        let versionPart = String(version.unicodeScalars.map {
-            CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-" ? Character($0) : "-"
-        })
-        let destination = applicationsDirectoryURL.appendingPathComponent("\(versionPart)-\(installationID.uuidString.lowercased()).app", isDirectory: true)
-        guard !fileManager.fileExists(atPath: destination.path) else { throw GVSApplicationStoreError.destinationAlreadyExists }
+        let destination = applicationURL(version: version, installationID: installationID)
+        if fileManager.fileExists(atPath: destination.path) {
+            let infoURL = destination.appendingPathComponent("Info.plist")
+            guard let data = try? Data(contentsOf: infoURL),
+                  let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+                  plist["CFBundleIdentifier"] as? String == "com.robtop.geometryjump",
+                  plist["CFBundleShortVersionString"] as? String == version,
+                  let executable = plist["CFBundleExecutable"] as? String,
+                  fileManager.fileExists(atPath: destination.appendingPathComponent(executable).path) else {
+                throw GVSApplicationStoreError.destinationAlreadyExists
+            }
+            return destination
+        }
 
         try fileManager.createDirectory(at: applicationsDirectoryURL, withIntermediateDirectories: true)
         let staging = applicationsDirectoryURL.appendingPathComponent(".gvs-stage-\(UUID().uuidString)", isDirectory: true)
