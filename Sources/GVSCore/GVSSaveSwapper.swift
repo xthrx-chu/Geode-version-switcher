@@ -14,7 +14,6 @@ public struct GVSSaveProfile: Codable, Identifiable, Equatable, Sendable {
 
 public struct GVSSaveSwapperSettings: Codable, Equatable, Sendable {
     public var schemaVersion: Int
-    /// Defaults to false. Save switching is never activated implicitly.
     public var isEnabled: Bool
     public var profiles: [GVSSaveProfile]
     public var activeProfileID: UUID?
@@ -42,19 +41,19 @@ public enum GVSSaveSwapperError: Error, LocalizedError {
         case .invalidProfileName: return "Profile names must contain 1–48 letters, numbers, spaces, dots, underscores or hyphens."
         case .profileNotFound: return "The selected save profile does not exist."
         case .duplicateProfileName: return "A save profile with that name already exists."
-        case .saveDirectoryUnavailable: return "The supplied Geometry Dash save directory is unavailable or is not a directory."
+        case .saveDirectoryUnavailable: return "The supplied directory must contain both regular Geometry Dash save files."
         case .unsafeStorageLayout: return "The save directory overlaps GVS profile storage. Choose a separate directory."
         case .transactionFailed(let message): return "Save swap failed and rollback was attempted: \(message)"
         }
     }
 }
 
-/// Explicit, optional save-profile switching. It is deliberately independent of
-/// game-version selection and defaults to disabled. The host supplies the exact
-/// save directory URL it owns; GVS never guesses another app's sandbox path.
+/// Explicit, optional save-profile switching. Only the two Geometry Dash save
+/// files are copied or replaced; unrelated files in the host directory remain untouched.
 public struct GVSSaveSwapper: Sendable {
     public let rootURL: URL
     private let fileManager: FileManager
+    private static let saveFileNames = ["CCGameManager.dat", "CCLocalLevels.dat"]
     private var settingsURL: URL { rootURL.appendingPathComponent("save-swapper.json") }
     private var profilesURL: URL { rootURL.appendingPathComponent("SaveProfiles", isDirectory: true) }
     private var backupsURL: URL { rootURL.appendingPathComponent("SaveSwapBackups", isDirectory: true) }
@@ -73,7 +72,6 @@ public struct GVSSaveSwapper: Sendable {
         return value
     }
 
-    /// Opt-in switch. Turning it off does not alter the currently active save.
     public func setEnabled(_ enabled: Bool) throws {
         var value = try settings()
         value.isEnabled = enabled
@@ -99,18 +97,23 @@ public struct GVSSaveSwapper: Sendable {
         try fileManager.createDirectory(at: profilesURL, withIntermediateDirectories: true)
         let profile = GVSSaveProfile(name: normalized)
         let destination = profilesURL.appendingPathComponent(profile.id.uuidString, isDirectory: true)
-        try fileManager.copyItem(at: saveDirectoryURL, to: destination)
-        value.profiles.append(profile)
-        do { try persist(value) }
-        catch {
+        do {
+            try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
+            for name in Self.saveFileNames {
+                try fileManager.copyItem(
+                    at: saveDirectoryURL.appendingPathComponent(name),
+                    to: destination.appendingPathComponent(name)
+                )
+            }
+            value.profiles.append(profile)
+            try persist(value)
+        } catch {
             try? fileManager.removeItem(at: destination)
             throw error
         }
         return profile
     }
 
-    /// Explicitly replaces the supplied save directory with the chosen profile.
-    /// A timestamped copy of the current save is made before the atomic swap.
     public func activateProfile(_ profileID: UUID, at saveDirectoryURL: URL) throws {
         var value = try settings()
         guard value.isEnabled else { throw GVSSaveSwapperError.disabled }
@@ -118,37 +121,47 @@ public struct GVSSaveSwapper: Sendable {
         try validateSaveDirectory(saveDirectoryURL)
 
         let source = profilesURL.appendingPathComponent(profileID.uuidString, isDirectory: true)
-        var isDirectory: ObjCBool = false
-        guard fileManager.fileExists(atPath: source.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            throw GVSSaveSwapperError.profileNotFound
-        }
+        try validateProfileDirectory(source)
 
-        let parent = saveDirectoryURL.deletingLastPathComponent()
-        let staging = parent.appendingPathComponent(".gvs-save-stage-\(UUID().uuidString)", isDirectory: true)
-        let previous = parent.appendingPathComponent(".gvs-save-previous-\(UUID().uuidString)", isDirectory: true)
+        let staging = rootSibling(".gvs-save-stage-\(UUID().uuidString)")
+        let previous = rootSibling(".gvs-save-previous-\(UUID().uuidString)")
         let backup = backupsURL.appendingPathComponent("\(Int(Date().timeIntervalSince1970))-" + UUID().uuidString, isDirectory: true)
-        try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
 
         do {
-            try fileManager.createDirectory(at: backupsURL, withIntermediateDirectories: true)
-            try fileManager.copyItem(at: saveDirectoryURL, to: backup)
-            try fileManager.copyItem(at: source, to: staging)
-            try fileManager.moveItem(at: saveDirectoryURL, to: previous)
+            try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+            try fileManager.createDirectory(at: previous, withIntermediateDirectories: true)
+            try fileManager.createDirectory(at: backup, withIntermediateDirectories: true)
+            for name in Self.saveFileNames {
+                let current = saveDirectoryURL.appendingPathComponent(name)
+                try fileManager.copyItem(at: current, to: backup.appendingPathComponent(name))
+                try fileManager.copyItem(at: source.appendingPathComponent(name), to: staging.appendingPathComponent(name))
+            }
+
+            for name in Self.saveFileNames {
+                try fileManager.moveItem(
+                    at: saveDirectoryURL.appendingPathComponent(name),
+                    to: previous.appendingPathComponent(name)
+                )
+            }
             do {
-                try fileManager.moveItem(at: staging, to: saveDirectoryURL)
+                for name in Self.saveFileNames {
+                    try fileManager.moveItem(
+                        at: staging.appendingPathComponent(name),
+                        to: saveDirectoryURL.appendingPathComponent(name)
+                    )
+                }
+                value.activeProfileID = profileID
+                try persist(value)
             } catch {
-                try? fileManager.moveItem(at: previous, to: saveDirectoryURL)
+                restoreFiles(from: previous, to: saveDirectoryURL)
                 throw error
             }
-            value.activeProfileID = profileID
-            try persist(value)
             try? fileManager.removeItem(at: previous)
-        } catch {
             try? fileManager.removeItem(at: staging)
-            if fileManager.fileExists(atPath: previous.path) {
-                try? fileManager.removeItem(at: saveDirectoryURL)
-                try? fileManager.moveItem(at: previous, to: saveDirectoryURL)
-            }
+        } catch {
+            restoreFiles(from: previous, to: saveDirectoryURL)
+            try? fileManager.removeItem(at: staging)
+            try? fileManager.removeItem(at: previous)
             throw GVSSaveSwapperError.transactionFailed(error.localizedDescription)
         }
     }
@@ -167,12 +180,37 @@ public struct GVSSaveSwapper: Sendable {
               isDirectory.boolValue else {
             throw GVSSaveSwapperError.saveDirectoryUnavailable
         }
+        try validateProfileDirectory(url)
         let savePath = url.standardizedFileURL.path
         let storagePath = rootURL.standardizedFileURL.path
         guard savePath != storagePath,
               !storagePath.hasPrefix(savePath.hasSuffix("/") ? savePath : savePath + "/"),
               !savePath.hasPrefix(storagePath.hasSuffix("/") ? storagePath : storagePath + "/") else {
             throw GVSSaveSwapperError.unsafeStorageLayout
+        }
+    }
+
+    private func validateProfileDirectory(_ url: URL) throws {
+        for name in Self.saveFileNames {
+            let fileURL = url.appendingPathComponent(name)
+            guard let attributes = try? fileManager.attributesOfItem(atPath: fileURL.path),
+                  attributes[.type] as? FileAttributeType == .typeRegular else {
+                throw GVSSaveSwapperError.saveDirectoryUnavailable
+            }
+        }
+    }
+
+    private func rootSibling(_ name: String) -> URL {
+        rootURL.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
+    }
+
+    private func restoreFiles(from previous: URL, to destination: URL) {
+        for name in Self.saveFileNames {
+            let saved = previous.appendingPathComponent(name)
+            guard fileManager.fileExists(atPath: saved.path) else { continue }
+            let current = destination.appendingPathComponent(name)
+            try? fileManager.removeItem(at: current)
+            try? fileManager.moveItem(at: saved, to: current)
         }
     }
 
