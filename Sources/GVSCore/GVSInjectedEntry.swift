@@ -88,12 +88,15 @@ public final class GVSInjectedEntry: NSObject {
             let applicationStore = GVSApplicationStore(geodeDirectoryURL: documentsURL)
             let adapter = GVSNativeTweakLaunchAdapter(bridge: runtime, applicationStore: applicationStore)
             let runtimeAvailable = runtime.isRuntimeAvailableNow()
-            let launchHandler: GVSVersionManagerViewController.LaunchHandler? = runtimeAvailable
-                ? { installation in
+            let launchHandler: GVSVersionManagerViewController.LaunchHandler?
+            if runtimeAvailable {
+                launchHandler = { (installation: GVSInstallation) async throws -> Void in
                     let sourceIPA = try await manager.sourceIPA(for: installation.id)
                     try await adapter.prepareAndLaunch(installation, sourceIPA: sourceIPA)
                 }
-                : nil
+            } else {
+                launchHandler = nil
+            }
             let saveDirectoryURL = runtime.saveDirectoryURL()
             let saveSwapper = saveDirectoryURL == nil ? nil : GVSSaveSwapper(rootURL: supportURL)
             let controller = GVSVersionManagerViewController(
