@@ -4,7 +4,7 @@ GVS is a standalone iOS tweak and framework for the Geode iOS launcher. Its sour
 
 ## Features
 
-- **Game Version Swapper** — imports user-provided Geometry Dash IPAs, validates their archive structure and executable, stores each source with a SHA-256 digest, and stages each version as a separate app bundle in the Geode launcher's Documents/Applications directory.
+- **Game Version Swapper** — imports user-provided Geometry Dash IPAs, validates their archive structure and arm64 executable, stores each source with a SHA-256 digest, and stages each version as a separate app bundle in the Geode launcher's Documents/Applications directory.
 - **Launcher interface** — hooks the fork's RootViewController and adds a GD Versions button without modifying the Geode source.
 - **Native launch adapter** — uses the fork's existing LiveContainer runtime and LCAppInfo metadata to select, prepare, sign, and launch a staged version. It fails closed if the required runtime is unavailable.
 - **Optional Save Swapper** — a separate profile manager, disabled by default, requiring explicit enablement and confirmation for every activation. It backs up the current save before replacing it.
