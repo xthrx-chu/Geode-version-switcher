@@ -1,6 +1,5 @@
-#if canImport(UIKit) && canImport(ObjectiveC)
+#if canImport(UIKit)
 import UIKit
-import ObjectiveC
 import Dispatch
 
 private final class GVSGeodeRuntimeBridge: GVSNativeRuntimeBridge, @unchecked Sendable {
