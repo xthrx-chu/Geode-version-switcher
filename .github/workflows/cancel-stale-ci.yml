@@ -29,6 +29,8 @@ jobs:
               return;
             }
 
+            const latest = await github.rest.repos.getBranch({ owner, repo, branch: "main" });
+            const latestSha = latest.data.commit.sha;
             const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
               owner,
               repo,
@@ -39,7 +41,7 @@ jobs:
             const active = new Set(["queued", "in_progress", "waiting", "pending", "requested"]);
             const stale = runs.filter(run =>
               run.id !== context.runId &&
-              run.head_sha !== context.sha &&
+              run.head_sha !== latestSha &&
               active.has(run.status)
             );
 
@@ -51,4 +53,4 @@ jobs:
               });
               core.info("Cancelled stale CI run " + run.id + " for " + run.head_sha);
             }
-            core.info("Cancelled " + stale.length + " superseded CI runs; preserved current SHA " + context.sha + ".");
+            core.info("Cancelled " + stale.length + " superseded CI runs; preserved latest main SHA " + latestSha + ".");
