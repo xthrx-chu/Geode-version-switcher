@@ -86,13 +86,7 @@ public final class GVSInjectedEntry: NSObject {
         }
 
         do {
-            let supportBase = try FileManager.default.url(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask,
-                appropriateFor: nil,
-                create: true
-            )
-            let supportURL = supportBase.appendingPathComponent("GeodeVersionSwitcher", isDirectory: true)
+            let supportURL = documentsURL.appendingPathComponent("GeodeVersionSwitcher", isDirectory: true)
             let manager = try GVSVersionManager(rootURL: supportURL)
             let applicationStore = GVSApplicationStore(geodeDirectoryURL: documentsURL)
             let adapter = GVSNativeTweakLaunchAdapter(bridge: runtime, applicationStore: applicationStore)
