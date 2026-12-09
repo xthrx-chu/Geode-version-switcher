@@ -56,10 +56,26 @@
 }
 
 - (NSNumber *)isRuntimeAvailable {
-    BOOL classes = NSClassFromString(@"RootViewController") && NSClassFromString(@"Utils") &&
-        NSClassFromString(@"LCUtils") && NSClassFromString(@"LCPath") && NSClassFromString(@"LCAppInfo");
-    BOOL sandboxed = classes && [self callClassBool:@"Utils" selector:@selector(isSandboxed)];
-    return @(classes && sandboxed);
+    Class root = NSClassFromString(@"RootViewController");
+    Class utils = NSClassFromString(@"Utils");
+    Class launcher = NSClassFromString(@"LCUtils");
+    Class paths = NSClassFromString(@"LCPath");
+    Class appInfo = NSClassFromString(@"LCAppInfo");
+    Class shared = NSClassFromString(@"GCSharedUtils");
+    BOOL classes = root && utils && launcher && paths && appInfo && shared;
+    BOOL selectors = classes &&
+        class_getClassMethod(utils, @selector(isSandboxed)) &&
+        class_getClassMethod(utils, @selector(getPrefs)) &&
+        class_getClassMethod(paths, @selector(docPath)) &&
+        class_getClassMethod(paths, @selector(bundlePath)) &&
+        class_getClassMethod(paths, @selector(dataPath)) &&
+        class_getClassMethod(launcher, @selector(launchToGuestApp)) &&
+        class_getClassMethod(shared, @selector(launchToGuestApp)) &&
+        class_getClassMethod(shared, @selector(findDefaultContainerWithBundleId:)) &&
+        class_getInstanceMethod(appInfo, @selector(initWithBundlePath:)) &&
+        class_getInstanceMethod(appInfo, @selector(patchExecAndSignIfNeedWithCompletionHandler:progressHandler:forceSign:blockMainThread:));
+    BOOL sandboxed = selectors && [self callClassBool:@"Utils" selector:@selector(isSandboxed)];
+    return @(selectors && sandboxed);
 }
 
 - (NSURL *)saveDirectoryURL {
